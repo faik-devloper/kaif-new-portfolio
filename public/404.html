@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KAIF — Beyond The Screen</title>
+    <script>
+      (function () {
+        var base = '__APP_BASE__';
+        if (!base || base.indexOf('APP_BASE') !== -1) {
+          base = '/';
+        }
+        if (!base.endsWith('/')) {
+          base = base + '/';
+        }
+        var l = window.location;
+        var relPath =
+          l.pathname.indexOf(base) === 0
+            ? l.pathname.slice(base.length)
+            : l.pathname.replace(/^\/+/, '');
+        var target =
+          l.protocol +
+          '//' +
+          l.hostname +
+          (l.port ? ':' + l.port : '') +
+          base +
+          '?p=' +
+          encodeURIComponent('/' + relPath + l.search) +
+          l.hash;
+        l.replace(target);
+      })();
+    </script>
+  </head>
+  <body style="background:#060608;color:#f4f4f6;font-family:sans-serif;margin:0;padding:2rem;">
+    <p>Redirecting to KAIF — Beyond The Screen...</p>
+  </body>
+</html>

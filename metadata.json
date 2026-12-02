@@ -1,0 +1,6 @@
+{
+  "name": "KAIF — Beyond The Screen",
+  "description": "Creative developer portfolio of Kaif — building interactive games, applications, and digital experiences beyond the screen.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
