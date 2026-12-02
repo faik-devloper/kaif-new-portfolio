@@ -38,6 +38,10 @@ jobs:
       - name: Run unit tests
         run: npm test
 
+      - name: Setup Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
       - name: Build production bundle for GitHub Pages
         env:
           VITE_STATIC_HOST: 'true'
@@ -45,13 +49,21 @@ jobs:
           VITE_BASE_PATH: ${{ vars.VITE_BASE_PATH }}
         run: npm run build
 
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
+      - name: Verify compiled Pages artifact
+        run: |
+          test -f dist/index.html
+          test -f dist/.nojekyll
+          test -f dist/404.html
+          if grep -q "src/main\.tsx" dist/index.html; then
+            echo "Error: dist/index.html must reference compiled assets, not src/main.tsx"
+            exit 1
+          fi
+          grep -q "assets/index-" dist/index.html
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: ./dist
 
   deploy:
     environment:
