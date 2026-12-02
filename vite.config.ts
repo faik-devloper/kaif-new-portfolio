@@ -43,6 +43,14 @@ export default defineConfig(() => {
         '@': path.resolve(rootDir, '.'),
       },
     },
+    optimizeDeps: {
+      include: [
+        'three',
+        'three/addons/environments/RoomEnvironment.js',
+        'lucide-react',
+        'motion',
+      ],
+    },
     build: {
       outDir: 'dist',
       target: 'es2020',

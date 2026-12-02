@@ -5,28 +5,113 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import nodemailer from 'nodemailer';
 import { validateContactInput } from './src/utils/contactValidation';
+import {
+  classifyApiFailure,
+  computeBackoffDelayMs,
+  parseRetryAfterMs,
+  sanitizeApiErrorMessage,
+  shouldRetryApiFailure,
+} from './src/utils/rateLimitPolicy';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = 3000;
 const DEFAULT_TO_EMAIL = 'kaifomate@gmail.com';
+const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 
 // Simple in-memory rate limiter for contact endpoint (max 5 submissions per 10 mins per IP)
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
 
-function checkRateLimit(ip: string): boolean {
+function checkRateLimit(ip: string): { allowed: boolean; retryAfterSec: number } {
   const now = Date.now();
+  if (rateLimitMap.size > 500) {
+    for (const [key, item] of rateLimitMap.entries()) {
+      if (now > item.resetAt) {
+        rateLimitMap.delete(key);
+      }
+    }
+  }
+
   const entry = rateLimitMap.get(ip);
   if (!entry || now > entry.resetAt) {
-    rateLimitMap.set(ip, { count: 1, resetAt: now + 10 * 60 * 1000 });
-    return true;
+    rateLimitMap.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    return { allowed: true, retryAfterSec: 0 };
   }
   if (entry.count >= 5) {
-    return false;
+    const retryAfterSec = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
+    return { allowed: false, retryAfterSec };
   }
   entry.count += 1;
-  return true;
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function sendResendEmailWithBackoff(
+  resendKey: string,
+  payload: Record<string, unknown>,
+): Promise<
+  | { ok: true }
+  | { ok: false; status: number; rateLimited: boolean; retryAfterSec: number; safeError: string }
+> {
+  const maxRetries = 2;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (response.ok) {
+      return { ok: true };
+    }
+
+    const errText = sanitizeApiErrorMessage(await response.text().catch(() => ''));
+    const retryAfterMs = parseRetryAfterMs(response.headers.get('Retry-After'), Date.now(), 8_000);
+    const classification = classifyApiFailure({
+      status: response.status,
+      errorMessage: errText,
+    });
+
+    if (shouldRetryApiFailure({ classification, attempt, maxRetries })) {
+      const delayMs = computeBackoffDelayMs({
+        attempt,
+        baseDelayMs: 500,
+        maxDelayMs: 5_000,
+        retryAfterMs,
+      });
+      await sleep(delayMs);
+      continue;
+    }
+
+    const isRateLimited =
+      classification === 'rate_limit' ||
+      classification === 'quota_exhausted' ||
+      response.status === 429;
+    const retryAfterSec = retryAfterMs ? Math.max(1, Math.ceil(retryAfterMs / 1000)) : 30;
+    return {
+      ok: false,
+      status: response.status,
+      rateLimited: isRateLimited,
+      retryAfterSec,
+      safeError: errText || `HTTP ${response.status}`,
+    };
+  }
+
+  return {
+    ok: false,
+    status: 502,
+    rateLimited: false,
+    retryAfterSec: 0,
+    safeError: 'Upstream delivery retries exhausted.',
+  };
 }
 
 function escapeHtml(text: string): string {
@@ -102,7 +187,9 @@ async function startServer() {
 
   app.post('/api/contact', async (req: Request, res: Response) => {
     const clientIp = req.ip || 'unknown';
-    if (!checkRateLimit(clientIp)) {
+    const rateCheck = checkRateLimit(clientIp);
+    if (!rateCheck.allowed) {
+      res.setHeader('Retry-After', String(rateCheck.retryAfterSec));
       res.status(429).json({
         ok: false,
         code: 'RATE_LIMITED',
@@ -146,33 +233,39 @@ async function startServer() {
 
     try {
       if (cfg.provider === 'resend') {
-        const response = await fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${cfg.resendKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            from: cfg.fromEmail,
-            to: [cfg.toEmail],
-            reply_to: cleanEmail,
-            subject: `Portfolio Contact from ${cleanName}`,
-            text: `Name: ${cleanName}\nEmail: ${cleanEmail}\n\nMessage:\n${cleanMessage}`,
-            html: `
-              <div style="font-family: sans-serif; line-height: 1.6; color: #111;">
-                <h2>New Message from KAIF — Beyond The Screen</h2>
-                <p><strong>Name:</strong> ${escapeHtml(cleanName)}</p>
-                <p><strong>Email:</strong> ${escapeHtml(cleanEmail)}</p>
-                <hr />
-                <p style="white-space: pre-wrap;">${escapeHtml(cleanMessage)}</p>
-              </div>
-            `,
-          }),
+        const deliveryResult = await sendResendEmailWithBackoff(cfg.resendKey, {
+          from: cfg.fromEmail,
+          to: [cfg.toEmail],
+          reply_to: cleanEmail,
+          subject: `Portfolio Contact from ${cleanName}`,
+          text: `Name: ${cleanName}\nEmail: ${cleanEmail}\n\nMessage:\n${cleanMessage}`,
+          html: `
+            <div style="font-family: sans-serif; line-height: 1.6; color: #111;">
+              <h2>New Message from KAIF — Beyond The Screen</h2>
+              <p><strong>Name:</strong> ${escapeHtml(cleanName)}</p>
+              <p><strong>Email:</strong> ${escapeHtml(cleanEmail)}</p>
+              <hr />
+              <p style="white-space: pre-wrap;">${escapeHtml(cleanMessage)}</p>
+            </div>
+          `,
         });
 
-        if (!response.ok) {
-          const errText = await response.text();
-          console.error('Resend API delivery error:', response.status, errText);
+        if (!deliveryResult.ok) {
+          console.error(
+            'Resend API delivery error:',
+            deliveryResult.status,
+            deliveryResult.safeError,
+          );
+          if (deliveryResult.rateLimited) {
+            res.setHeader('Retry-After', String(deliveryResult.retryAfterSec));
+            res.status(429).json({
+              ok: false,
+              code: 'RATE_LIMITED',
+              message:
+                'Email provider rate limit reached. Please wait briefly or use the pre-filled email link below.',
+            });
+            return;
+          }
           res.status(502).json({
             ok: false,
             code: 'DELIVERY_FAILED',
@@ -214,7 +307,7 @@ async function startServer() {
         message: 'Message delivered successfully. Kaif will reply soon.',
       });
     } catch (error) {
-      console.error('Contact email error:', error);
+      console.error('Contact email error:', sanitizeApiErrorMessage(error));
       res.status(500).json({
         ok: false,
         code: 'DELIVERY_FAILED',

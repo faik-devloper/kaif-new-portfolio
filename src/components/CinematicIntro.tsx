@@ -7,12 +7,16 @@ import {
   INTRO_DURATION_MS,
   type IntroTimelineState,
 } from '../utils/introChoreography';
+import {
+  resolveInitialIntroSoundStatus,
+  resolveIntroSoundToggleAction,
+  shouldIgnoreIntroGestureTarget,
+  type IntroSoundStatus,
+} from '../utils/introAudioState';
 
 interface CinematicIntroProps {
   onComplete: () => void;
 }
-
-type IntroSoundStatus = 'pending' | 'active' | 'blocked' | 'muted';
 
 export function CinematicIntro({ onComplete }: CinematicIntroProps) {
   const [timeline, setTimeline] = useState<IntroTimelineState>(() =>
@@ -23,6 +27,7 @@ export function CinematicIntro({ onComplete }: CinematicIntroProps) {
   const timelineRef = useRef<IntroTimelineState>(timeline);
   const soundActiveRef = useRef(false);
   const completedRef = useRef(false);
+  const removeGestureListenersRef = useRef<(() => void) | null>(null);
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
   const cuesPlayedRef = useRef({
@@ -85,48 +90,54 @@ export function CinematicIntro({ onComplete }: CinematicIntroProps) {
     let mounted = true;
     let firstGestureAttached = false;
 
-    const handleFirstUserGesture = async (e: Event) => {
+    const handleFirstUserGesture = (e: Event) => {
       if (!mounted || completedRef.current || soundActiveRef.current) return;
-      const target = e.target as HTMLElement | null;
-      if (target?.closest('[data-intro-skip]')) return;
+      const target = e.target instanceof Element ? e.target : null;
+      if (shouldIgnoreIntroGestureTarget(target)) return;
 
-      const unlocked = await audioEngine.unlockContext();
-      if (!mounted || completedRef.current || !unlocked) return;
+      // Call unlock synchronously within click/touchend/keydown gesture
+      const unlockTask = audioEngine.unlockContext();
+      void unlockTask.then((unlocked) => {
+        if (!mounted || completedRef.current || !unlocked || soundActiveRef.current) return;
+        if (audioEngine.getSnapshot().muted) return;
 
-      audioEngine.setMuted(false);
-      soundActiveRef.current = true;
-      setSoundStatus('active');
-      syncAudioCuesForState(timelineRef.current);
-      removeGestureListeners();
+        soundActiveRef.current = true;
+        setSoundStatus('active');
+        syncAudioCuesForState(timelineRef.current);
+        removeGestureListeners();
+      });
     };
 
     const removeGestureListeners = () => {
       if (!firstGestureAttached) return;
       firstGestureAttached = false;
-      window.removeEventListener('pointerdown', handleFirstUserGesture);
-      window.removeEventListener('keydown', handleFirstUserGesture);
+      window.removeEventListener('click', handleFirstUserGesture, true);
+      window.removeEventListener('touchend', handleFirstUserGesture, true);
+      window.removeEventListener('keydown', handleFirstUserGesture, true);
     };
+    removeGestureListenersRef.current = removeGestureListeners;
 
     const attachGestureListeners = () => {
       if (firstGestureAttached) return;
       firstGestureAttached = true;
-      window.addEventListener('pointerdown', handleFirstUserGesture, { passive: true });
-      window.addEventListener('keydown', handleFirstUserGesture, { passive: true });
+      window.addEventListener('click', handleFirstUserGesture, { capture: true, passive: true });
+      window.addEventListener('touchend', handleFirstUserGesture, { capture: true, passive: true });
+      window.addEventListener('keydown', handleFirstUserGesture, { capture: true, passive: true });
     };
 
-    // Attempt autoplay once on intro mount without looping or breaking visuals if blocked
+    // Attempt autoplay once on intro mount without breaking visuals if blocked
     void audioEngine.tryAutoplayContext().then((running) => {
       if (!mounted || completedRef.current) return;
-      if (audioEngine.getSnapshot().muted) {
-        setSoundStatus('muted');
-        return;
-      }
-      if (running) {
+      const initialStatus = resolveInitialIntroSoundStatus({
+        sessionMuted: audioEngine.getSnapshot().muted,
+        autoplayRunning: running,
+      });
+      setSoundStatus(initialStatus);
+
+      if (initialStatus === 'active') {
         soundActiveRef.current = true;
-        setSoundStatus('active');
         syncAudioCuesForState(timelineRef.current);
-      } else {
-        setSoundStatus('blocked');
+      } else if (initialStatus === 'blocked') {
         attachGestureListeners();
       }
     });
@@ -168,13 +179,19 @@ export function CinematicIntro({ onComplete }: CinematicIntroProps) {
     return () => {
       mounted = false;
       removeGestureListeners();
+      removeGestureListenersRef.current = null;
       cancelAnimationFrame(rafId);
       audioEngine.stopIntroDrone();
     };
   }, [finishIntro, syncAudioCuesForState]);
 
-  const handleToggleSound = async () => {
-    if (soundStatus === 'active') {
+  const handleToggleSound = () => {
+    const action = resolveIntroSoundToggleAction({
+      currentStatus: soundStatus,
+      currentlyActive: soundActiveRef.current,
+    });
+
+    if (action === 'mute') {
       soundActiveRef.current = false;
       setSoundStatus('muted');
       audioEngine.setMuted(true);
@@ -182,13 +199,21 @@ export function CinematicIntro({ onComplete }: CinematicIntroProps) {
       return;
     }
 
+    removeGestureListenersRef.current?.();
     audioEngine.setMuted(false);
-    const unlocked = await audioEngine.unlockContext();
-    if (unlocked) {
-      soundActiveRef.current = true;
-      setSoundStatus('active');
-      syncAudioCuesForState(timelineRef.current);
-    }
+
+    // Kick Web Audio unlock synchronously in this click stack before awaiting
+    const unlockTask = audioEngine.unlockContext();
+    void unlockTask.then((unlocked) => {
+      if (completedRef.current) return;
+      if (unlocked) {
+        soundActiveRef.current = true;
+        setSoundStatus('active');
+        syncAudioCuesForState(timelineRef.current);
+      } else {
+        setSoundStatus('blocked');
+      }
+    });
   };
 
   return (
@@ -242,12 +267,21 @@ export function CinematicIntro({ onComplete }: CinematicIntroProps) {
       <div className="relative z-20 max-w-6xl mx-auto px-5 sm:px-8 pt-6 flex items-center justify-between gap-4">
         <button
           type="button"
+          data-intro-sound-toggle
           data-magnetic
           data-sfx="control"
           onClick={handleToggleSound}
+          aria-pressed={soundStatus === 'active'}
+          aria-label={
+            soundStatus === 'active'
+              ? 'Intro Sound On — click to mute'
+              : soundStatus === 'muted'
+                ? 'Sound Muted — click to unmute'
+                : 'Enable Sound'
+          }
           className={`neon-btn group inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] text-xs font-medium tracking-wide border whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 ${
             soundStatus === 'blocked'
-              ? 'text-white border-red-600 bg-red-950/60 shadow-[0_0_24px_rgba(220,38,38,0.28)]'
+              ? 'text-white border-red-600 bg-red-950/75 shadow-[0_0_24px_rgba(220,38,38,0.34)]'
               : 'text-zinc-200 border-white/15 bg-[#08090C]/90 hover:text-white'
           }`}
         >

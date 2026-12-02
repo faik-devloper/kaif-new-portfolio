@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Mail,
   Github,
@@ -17,6 +17,7 @@ import {
   validateContactInput,
   type ContactValidationErrors,
 } from '../utils/contactValidation';
+import { fetchJsonWithFallback } from '../utils/resilientFetch';
 
 type SubmitState =
   | { status: 'idle' }
@@ -32,6 +33,7 @@ export function ContactSection() {
   const [errors, setErrors] = useState<ContactValidationErrors>({});
   const [submitState, setSubmitState] = useState<SubmitState>({ status: 'idle' });
   const [serverConfigured, setServerConfigured] = useState<boolean | null>(null);
+  const submitAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (isStaticHostingEnvironment()) {
@@ -39,17 +41,33 @@ export function ContactSection() {
       return;
     }
 
+    const controller = new AbortController();
     let active = true;
-    fetch(resolveApiUrl('/api/contact/status'))
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { configured?: boolean } | null) => {
-        if (active && data && typeof data.configured === 'boolean') {
-          setServerConfigured(data.configured);
-        }
-      })
-      .catch(() => {});
+
+    void fetchJsonWithFallback<{ configured?: boolean }>(
+      resolveApiUrl('/api/contact/status'),
+      {
+        method: 'GET',
+        signal: controller.signal,
+        // Never spam startup retries on background status probe
+        maxRetries: 0,
+        cacheTtlMs: 60_000,
+        rateLimitCooldownMs: 30_000,
+        fallbackData: { configured: false },
+      },
+    ).then((result) => {
+      if (!active) return;
+      if (result.ok && result.data && typeof result.data.configured === 'boolean') {
+        setServerConfigured(result.data.configured);
+      } else {
+        setServerConfigured(false);
+      }
+    });
+
     return () => {
       active = false;
+      controller.abort();
+      submitAbortRef.current?.abort();
     };
   }, []);
 
@@ -79,65 +97,86 @@ export function ContactSection() {
       return;
     }
 
+    submitAbortRef.current?.abort();
+    const controller = new AbortController();
+    submitAbortRef.current = controller;
     setSubmitState({ status: 'loading' });
 
-    try {
-      const response = await fetch(resolveApiUrl('/api/contact'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, message }),
+    const result = await fetchJsonWithFallback<{
+      ok?: boolean;
+      code?: string;
+      message?: string;
+      errors?: ContactValidationErrors;
+    }>(resolveApiUrl('/api/contact'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, message }),
+      signal: controller.signal,
+      maxRetries: 2,
+      baseDelayMs: 600,
+      maxDelayMs: 4_000,
+      rateLimitCooldownMs: 20_000,
+    });
+
+    if (controller.signal.aborted) {
+      return;
+    }
+
+    const data = result.data ?? {};
+
+    if (result.ok && data.ok) {
+      setSubmitState({
+        status: 'success',
+        message: data.message || 'Your message was sent successfully.',
       });
+      setName('');
+      setEmail('');
+      setMessage('');
+      return;
+    }
 
-      const data = (await response.json().catch(() => ({}))) as {
-        ok?: boolean;
-        code?: string;
-        message?: string;
-        errors?: ContactValidationErrors;
-      };
+    if (data.code === 'VALIDATION_ERROR' && data.errors) {
+      setErrors(data.errors);
+      setSubmitState({ status: 'idle' });
+      return;
+    }
 
-      if (response.ok && data.ok) {
-        setSubmitState({
-          status: 'success',
-          message: data.message || 'Your message was sent successfully.',
-        });
-        setName('');
-        setEmail('');
-        setMessage('');
-        return;
-      }
+    if (data.code === 'EMAIL_NOT_CONFIGURED' || result.status === 503) {
+      setSubmitState({
+        status: 'unconfigured',
+        message:
+          data.message ||
+          'Direct server email delivery is not configured yet. Use the pre-filled email link below to send your message directly.',
+        mailtoHref: fallbackHref,
+      });
+      return;
+    }
 
-      if (data.code === 'VALIDATION_ERROR' && data.errors) {
-        setErrors(data.errors);
-        setSubmitState({ status: 'idle' });
-        return;
-      }
-
-      if (data.code === 'EMAIL_NOT_CONFIGURED' || response.status === 503) {
-        setSubmitState({
-          status: 'unconfigured',
-          message:
-            data.message ||
-            'Direct server email delivery is not configured yet. Use the pre-filled email link below to send your message directly.',
-          mailtoHref: fallbackHref,
-        });
-        return;
-      }
-
+    if (result.rateLimited || result.quotaExceeded || result.status === 429) {
+      const waitSec =
+        result.retryAfterMs && result.retryAfterMs > 0
+          ? Math.max(1, Math.ceil(result.retryAfterMs / 1000))
+          : null;
       setSubmitState({
         status: 'error',
         message:
           data.message ||
-          'Message delivery failed. You can send directly using your email client below.',
+          (waitSec
+            ? `Message service rate limit reached. Please wait about ${waitSec}s or use the pre-filled email link below.`
+            : 'Message service rate limit reached. Please wait briefly or use the pre-filled email link below.'),
         mailtoHref: fallbackHref,
       });
-    } catch {
-      setSubmitState({
-        status: 'error',
-        message:
-          'Unable to reach the contact server. Use the pre-filled email link below to send directly.',
-        mailtoHref: fallbackHref,
-      });
+      return;
     }
+
+    setSubmitState({
+      status: 'error',
+      message:
+        data.message ||
+        result.errorMessage ||
+        'Message delivery failed. You can send directly using your email client below.',
+      mailtoHref: fallbackHref,
+    });
   };
 
   const socialItems = [

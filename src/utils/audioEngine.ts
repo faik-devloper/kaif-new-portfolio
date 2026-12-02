@@ -60,6 +60,11 @@ class CinematicAudioEngine {
   private muted = readSessionMuted();
   private volume = readSessionVolume();
   private playingAmbient = false;
+  private introDroneActive = false;
+  private introDroneDisposeTimer: number | null = null;
+  private unlockPromise: Promise<boolean> | null = null;
+  private autoplayPromise: Promise<boolean> | null = null;
+  private startingAmbientPromise: Promise<boolean> | null = null;
   private activeSource: 'none' | 'synth' | 'file' = 'none';
   private activeSfxVoices = 0;
   private lastClickSfxAt = 0;
@@ -141,39 +146,76 @@ class CinematicAudioEngine {
     return graph;
   }
 
-  public async tryAutoplayContext(): Promise<boolean> {
-    const graph = this.initGraph();
-    if (!graph) return false;
-    if (graph.ctx.state === 'running') {
-      this.emit();
-      return true;
-    }
+  private primeSilentUnlockBuffer(ctx: AudioContext): void {
     try {
-      await Promise.race([
-        graph.ctx.resume(),
-        new Promise<void>((resolve) => window.setTimeout(resolve, 120)),
-      ]);
+      const buffer = ctx.createBuffer(1, 1, 22050);
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(ctx.destination);
+      src.start(0);
     } catch {
-      // Autoplay blocked by browser policy
+      // Ignore if browser rejects buffer start while suspended
     }
-    const running = (graph.ctx.state as AudioContextState) === 'running';
-    this.emit();
-    return running;
   }
 
-  public async unlockContext(): Promise<boolean> {
+  public tryAutoplayContext(): Promise<boolean> {
+    if (this.autoplayPromise) return this.autoplayPromise;
     const graph = this.initGraph();
-    if (!graph) return false;
-    if (graph.ctx.state === 'suspended') {
+    if (!graph) return Promise.resolve(false);
+    if (graph.ctx.state === 'running') {
+      this.emit();
+      return Promise.resolve(true);
+    }
+
+    this.autoplayPromise = (async () => {
       try {
-        await graph.ctx.resume();
+        this.primeSilentUnlockBuffer(graph.ctx);
+        await Promise.race([
+          graph.ctx.resume(),
+          new Promise<void>((resolve) => window.setTimeout(resolve, 180)),
+        ]);
+      } catch {
+        // Autoplay blocked by browser policy
+      }
+      const running = (graph.ctx.state as AudioContextState) === 'running';
+      this.emit();
+      this.autoplayPromise = null;
+      return running;
+    })();
+
+    return this.autoplayPromise;
+  }
+
+  public unlockContext(): Promise<boolean> {
+    const graph = this.initGraph();
+    if (!graph) return Promise.resolve(false);
+    if (graph.ctx.state === 'running') {
+      this.emit();
+      return Promise.resolve(true);
+    }
+
+    // Always kick silent buffer + resume synchronously inside the current user gesture call stack
+    this.primeSilentUnlockBuffer(graph.ctx);
+    const resumeCall = graph.ctx.resume().catch(() => {});
+
+    if (this.unlockPromise) return this.unlockPromise;
+
+    this.unlockPromise = (async () => {
+      try {
+        await Promise.race([
+          resumeCall,
+          new Promise<void>((resolve) => window.setTimeout(resolve, 300)),
+        ]);
       } catch {
         // ignore
       }
-    }
-    const running = graph.ctx.state === 'running';
-    this.emit();
-    return running;
+      const running = (graph.ctx.state as AudioContextState) === 'running';
+      this.emit();
+      this.unlockPromise = null;
+      return running;
+    })();
+
+    return this.unlockPromise;
   }
 
   private syncMasterGain(): void {
@@ -256,8 +298,11 @@ class CinematicAudioEngine {
   }
 
   public startIntroDrone(): void {
-    this.stopIntroDrone();
-    const audio = this.ensureContext();
+    if (this.playingAmbient) return;
+    if (this.introDroneActive && this.ctx?.state === 'running') return;
+
+    this.stopIntroDrone(true);
+    const audio = this.ensureContext(false);
     if (!audio || audio.ctx.state !== 'running') return;
     const { ctx, master } = audio;
     const now = ctx.currentTime;
@@ -291,34 +336,56 @@ class CinematicAudioEngine {
     osc2.start(now);
     osc3.start(now);
 
-    this.introDroneCleanup = () => {
+    this.introDroneActive = true;
+
+    const disposeNodes = () => {
+      [osc1, osc2, osc3].forEach((osc) => {
+        try {
+          osc.stop();
+          osc.disconnect();
+        } catch {
+          // ignore
+        }
+      });
       try {
-        const t = ctx.currentTime;
-        droneGain.gain.setTargetAtTime(0.0001, t, 0.22);
-        window.setTimeout(() => {
-          try {
-            osc1.stop();
-            osc2.stop();
-            osc3.stop();
-            osc1.disconnect();
-            osc2.disconnect();
-            osc3.disconnect();
-            filter.disconnect();
-            droneGain.disconnect();
-          } catch {
-            // ignore
-          }
-        }, 650);
+        filter.disconnect();
+        droneGain.disconnect();
       } catch {
         // ignore
       }
     };
+
+    this.introDroneCleanup = () => {
+      this.introDroneActive = false;
+      if (this.introDroneDisposeTimer !== null) {
+        window.clearTimeout(this.introDroneDisposeTimer);
+        this.introDroneDisposeTimer = null;
+      }
+      try {
+        const t = ctx.currentTime;
+        droneGain.gain.setTargetAtTime(0.0001, t, 0.18);
+        this.introDroneDisposeTimer = window.setTimeout(() => {
+          this.introDroneDisposeTimer = null;
+          disposeNodes();
+        }, 520);
+      } catch {
+        disposeNodes();
+      }
+    };
   }
 
-  public stopIntroDrone(): void {
+  public stopIntroDrone(immediate = false): void {
+    this.introDroneActive = false;
+    if (this.introDroneDisposeTimer !== null) {
+      window.clearTimeout(this.introDroneDisposeTimer);
+      this.introDroneDisposeTimer = null;
+    }
     if (this.introDroneCleanup) {
       this.introDroneCleanup();
       this.introDroneCleanup = null;
+    }
+    if (immediate && this.ctx) {
+      // Nothing else needed; cleanup stops oscillators smoothly without stacking
     }
   }
 
@@ -458,6 +525,7 @@ class CinematicAudioEngine {
     if (!audio) return;
     const { ctx, sfx } = audio;
     if (ctx.state === 'suspended') {
+      this.primeSilentUnlockBuffer(ctx);
       ctx.resume().catch(() => {});
     }
     if (this.activeSfxVoices >= 4) return;
@@ -601,33 +669,46 @@ class CinematicAudioEngine {
 
   // --- Main Portfolio Ambient Soundscape ---
 
-  public async startAmbientMusic(customTrackUrl?: string): Promise<boolean> {
-    if (this.playingAmbient) return true;
+  public startAmbientMusic(customTrackUrl?: string): Promise<boolean> {
+    if (this.playingAmbient) return Promise.resolve(true);
+    if (this.startingAmbientPromise) return this.startingAmbientPromise;
 
-    if (customTrackUrl) {
+    this.stopIntroDrone();
+
+    // Begin synchronous user-gesture unlock before any async work
+    const unlockTask = this.unlockContext();
+
+    this.startingAmbientPromise = (async () => {
       try {
-        const headRes = await fetch(customTrackUrl, { method: 'HEAD' });
-        const contentType = headRes.headers.get('content-type') || '';
-        if (headRes.ok && contentType.startsWith('audio/')) {
-          const audioEl = new Audio(customTrackUrl);
-          audioEl.loop = true;
-          audioEl.volume = this.muted ? 0 : this.volume * 0.45;
-          await audioEl.play();
-          this.customAudio = audioEl;
-          this.playingAmbient = true;
-          this.activeSource = 'file';
-          this.emit();
-          return true;
+        if (customTrackUrl) {
+          try {
+            const headRes = await fetch(customTrackUrl, { method: 'HEAD' });
+            const contentType = headRes.headers.get('content-type') || '';
+            if (headRes.ok && contentType.startsWith('audio/')) {
+              const audioEl = new Audio(customTrackUrl);
+              audioEl.loop = true;
+              audioEl.volume = this.muted ? 0 : this.volume * 0.45;
+              await audioEl.play();
+              this.customAudio = audioEl;
+              this.playingAmbient = true;
+              this.activeSource = 'file';
+              this.emit();
+              return true;
+            }
+          } catch {
+            // Fall through cleanly to procedural ambient synthesizer
+          }
         }
-      } catch {
-        // Fall through cleanly to procedural ambient synthesizer
-      }
-    }
 
-    const audio = this.ensureContext();
-    if (!audio) return false;
-    const { ctx, master } = audio;
-    const now = ctx.currentTime;
+        const unlocked = await unlockTask;
+        if (!unlocked || this.playingAmbient) {
+          return this.playingAmbient;
+        }
+
+        const audio = this.initGraph();
+        if (!audio || audio.ctx.state !== 'running') return false;
+        const { ctx, master } = audio;
+        const now = ctx.currentTime;
 
     // Balanced underneath interactive SFX (0.36 max bus)
     const ambientBus = ctx.createGain();
@@ -731,11 +812,17 @@ class CinematicAudioEngine {
       }
     };
 
-    this.playingAmbient = true;
-    this.activeSource = 'synth';
-    this.syncMasterGain();
-    this.emit();
-    return true;
+        this.playingAmbient = true;
+        this.activeSource = 'synth';
+        this.syncMasterGain();
+        this.emit();
+        return true;
+      } finally {
+        this.startingAmbientPromise = null;
+      }
+    })();
+
+    return this.startingAmbientPromise;
   }
 
   public stopAmbientMusic(): void {
