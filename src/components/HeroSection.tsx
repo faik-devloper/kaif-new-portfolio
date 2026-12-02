@@ -24,6 +24,8 @@ interface HeroSectionProps {
 }
 
 const PRIMARY_PORTRAIT_SRC = resolvePublicAsset('assets/aistudio/kaif_ali___26502dfe.png');
+const PORTRAIT_WEBP_800 = resolvePublicAsset('assets/optimized/kaif-portrait-800w.webp');
+const PORTRAIT_WEBP_1365 = resolvePublicAsset('assets/optimized/kaif-portrait-1365w.webp');
 
 const PERIMETER_MOTES = [
   { top: '22%', left: '4.5%', delay: '0s', crimson: true },
@@ -220,15 +222,24 @@ export function HeroSection({
 
                   {!portraitFailed ? (
                     <>
-                      <img
-                        src={PRIMARY_PORTRAIT_SRC}
-                        alt="Kaif — Creative Developer"
-                        decoding="async"
-                        fetchPriority="high"
-                        referrerPolicy="no-referrer"
-                        onError={handleImageError}
-                        className="relative z-10 w-full h-full object-cover object-[50%_18%] transition-transform duration-500 group-hover:scale-[1.02]"
-                      />
+                      <picture className="relative z-10 block w-full h-full">
+                        <source
+                          type="image/webp"
+                          srcSet={`${PORTRAIT_WEBP_800} 800w, ${PORTRAIT_WEBP_1365} 1365w`}
+                          sizes="(max-width: 1024px) 92vw, 540px"
+                        />
+                        <img
+                          src={PRIMARY_PORTRAIT_SRC}
+                          alt="Kaif — Creative Developer"
+                          width={1365}
+                          height={768}
+                          decoding="async"
+                          fetchPriority="high"
+                          referrerPolicy="no-referrer"
+                          onError={handleImageError}
+                          className="w-full h-full object-cover object-[50%_18%] transition-transform duration-500 group-hover:scale-[1.02]"
+                        />
+                      </picture>
                       {/* Edge-only obsidian vignette leaving Kaif's face 100% clear */}
                       <div
                         aria-hidden="true"

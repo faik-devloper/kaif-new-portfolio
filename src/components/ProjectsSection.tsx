@@ -11,17 +11,41 @@ import { resolvePublicAsset } from '../utils/assetUrl';
 type ProjectFilter = 'All' | 'Game' | 'Prototype' | 'Application';
 
 const APEX_VELOCITY_VIDEO_SRC = resolvePublicAsset(
+  'assets/optimized/apex-velocity-web.mp4',
+);
+const APEX_VELOCITY_ORIGINAL_VIDEO_SRC = resolvePublicAsset(
   'assets/aistudio/Apex_Velocity___3D_Circuit_Car_Racing_2026-12-02_05-20-25_c68aec74.mp4',
 );
+const APEX_VELOCITY_POSTER_WEBP = resolvePublicAsset(
+  'assets/optimized/apex-velocity-poster.webp',
+);
+const APEX_VELOCITY_POSTER_JPG = resolvePublicAsset(
+  'assets/optimized/apex-velocity-poster.jpg',
+);
 
-const FEATURED_SCREENSHOTS: Record<'math' | 'archive', { src: string; alt: string }> = {
+const FEATURED_SCREENSHOTS: Record<
+  'math' | 'archive',
+  {
+    src: string;
+    webpSrcSet: string;
+    alt: string;
+    width: number;
+    height: number;
+  }
+> = {
   math: {
     src: resolvePublicAsset('assets/aistudio/image_94acb4b9.png'),
+    webpSrcSet: `${resolvePublicAsset('assets/optimized/smart-math-800w.webp')} 800w, ${resolvePublicAsset('assets/optimized/smart-math-1302w.webp')} 1302w`,
     alt: 'Smart Math Solver web interface screenshot showing Smart Solver, Direct Answer, Full Explanation, and Math Keyboard controls',
+    width: 1302,
+    height: 970,
   },
   archive: {
     src: resolvePublicAsset('assets/aistudio/image_a5034b34.png'),
+    webpSrcSet: `${resolvePublicAsset('assets/optimized/previous-portfolio-800w.webp')} 800w, ${resolvePublicAsset('assets/optimized/previous-portfolio-1280w.webp')} 1280w`,
     alt: 'Kaif previous portfolio website screenshot showing dark crimson theme, navigation, and Contact section',
+    width: 1920,
+    height: 1080,
   },
 };
 
@@ -78,6 +102,11 @@ function ApexVelocityMedia() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const userPausedRef = useRef(false);
+  const inViewRef = useRef(false);
+  const [shouldLoadVideo, setShouldLoadVideo] = useState(false);
+  const [hasLoadedFrame, setHasLoadedFrame] = useState(false);
+  const [videoSrc, setVideoSrc] = useState(APEX_VELOCITY_VIDEO_SRC);
+  const [usedFallbackSrc, setUsedFallbackSrc] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const [hasError, setHasError] = useState(false);
@@ -107,29 +136,31 @@ function ApexVelocityMedia() {
   };
 
   useEffect(() => {
-    const video = videoRef.current;
     const container = containerRef.current;
-    if (!video) return;
+    if (!container || typeof IntersectionObserver === 'undefined') {
+      setShouldLoadVideo(true);
+      return;
+    }
 
-    video.defaultMuted = true;
-    video.muted = true;
-    video.playsInline = true;
-    video.setAttribute('muted', '');
-    video.setAttribute('playsinline', '');
-    video.setAttribute('webkit-playsinline', '');
-
-    attemptPlay();
-
-    if (typeof IntersectionObserver === 'undefined' || !container) return;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting && !userPausedRef.current && video.paused) {
-            attemptPlay();
+          inViewRef.current = entry.isIntersecting;
+          if (entry.isIntersecting) {
+            setShouldLoadVideo(true);
+            const video = videoRef.current;
+            if (video && !userPausedRef.current && video.paused) {
+              attemptPlay();
+            }
+          } else {
+            const video = videoRef.current;
+            if (video && !video.paused) {
+              video.pause();
+            }
           }
         }
       },
-      { threshold: 0.15 },
+      { rootMargin: '200px 0px', threshold: 0.08 },
     );
     observer.observe(container);
 
@@ -138,10 +169,35 @@ function ApexVelocityMedia() {
     };
   }, []);
 
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!shouldLoadVideo || !video) return;
+
+    video.defaultMuted = true;
+    video.muted = true;
+    video.playsInline = true;
+    video.setAttribute('muted', '');
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
+
+    if (inViewRef.current && !userPausedRef.current && video.paused) {
+      attemptPlay();
+    }
+  }, [shouldLoadVideo, videoSrc]);
+
   const handleTogglePlayback = (e: MouseEvent<HTMLElement>) => {
     e.stopPropagation();
     const video = videoRef.current;
     if (!video) return;
+
+    if (!shouldLoadVideo) {
+      userPausedRef.current = false;
+      setShouldLoadVideo(true);
+      window.requestAnimationFrame(() => {
+        attemptPlay();
+      });
+      return;
+    }
 
     if (video.paused) {
       userPausedRef.current = false;
@@ -167,6 +223,15 @@ function ApexVelocityMedia() {
     }
   };
 
+  const handleVideoError = () => {
+    if (!usedFallbackSrc) {
+      setUsedFallbackSrc(true);
+      setVideoSrc(APEX_VELOCITY_ORIGINAL_VIDEO_SRC);
+      return;
+    }
+    setHasError(true);
+  };
+
   return (
     <div
       ref={containerRef}
@@ -174,32 +239,53 @@ function ApexVelocityMedia() {
     >
       {!hasError ? (
         <>
+          {/* Lightweight lazy poster preview shown until video decodes its first frame */}
+          <picture
+            aria-hidden={hasLoadedFrame}
+            className={`absolute inset-0 z-[11] pointer-events-none transition-opacity duration-300 ${
+              hasLoadedFrame ? 'opacity-0' : 'opacity-100'
+            }`}
+          >
+            <source srcSet={APEX_VELOCITY_POSTER_WEBP} type="image/webp" />
+            <img
+              src={APEX_VELOCITY_POSTER_JPG}
+              alt="Apex Velocity 3D circuit car racing gameplay preview"
+              width={1280}
+              height={720}
+              loading="lazy"
+              decoding="async"
+              className="w-full h-full object-cover"
+            />
+          </picture>
+
           <video
             ref={videoRef}
-            src={APEX_VELOCITY_VIDEO_SRC}
-            autoPlay
+            src={shouldLoadVideo ? videoSrc : undefined}
             muted
             loop
             playsInline
-            preload="auto"
+            preload={shouldLoadVideo ? 'metadata' : 'none'}
             aria-label="Apex Velocity real 3D circuit car racing gameplay preview"
             onClick={handleTogglePlayback}
             onLoadedData={() => {
-              if (!userPausedRef.current && videoRef.current?.paused) {
+              setHasLoadedFrame(true);
+              if (inViewRef.current && !userPausedRef.current && videoRef.current?.paused) {
                 attemptPlay();
               }
             }}
             onCanPlay={() => {
-              if (!userPausedRef.current && videoRef.current?.paused) {
+              setHasLoadedFrame(true);
+              if (inViewRef.current && !userPausedRef.current && videoRef.current?.paused) {
                 attemptPlay();
               }
             }}
             onPlaying={() => {
+              setHasLoadedFrame(true);
               setIsPlaying(true);
               setAutoplayBlocked(false);
             }}
             onPause={() => setIsPlaying(false)}
-            onError={() => setHasError(true)}
+            onError={handleVideoError}
             className="relative z-10 w-full h-full object-cover cursor-pointer transition-transform duration-500 ease-out group-hover:scale-[1.02]"
           />
 
@@ -271,15 +357,24 @@ function FeaturedProjectBanner({ theme }: { theme: 'math' | 'archive' }) {
     <div className={`mb-6 ${aspectClass} bg-[#07080B] border border-white/10 overflow-hidden relative`}>
       {!hasError ? (
         <>
-          <img
-            src={media.src}
-            alt={media.alt}
-            loading="lazy"
-            decoding="async"
-            referrerPolicy="no-referrer"
-            onError={() => setHasError(true)}
-            className="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.02]"
-          />
+          <picture>
+            <source
+              type="image/webp"
+              srcSet={media.webpSrcSet}
+              sizes="(max-width: 1024px) 92vw, 560px"
+            />
+            <img
+              src={media.src}
+              alt={media.alt}
+              width={media.width}
+              height={media.height}
+              loading="lazy"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              onError={() => setHasError(true)}
+              className="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+            />
+          </picture>
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15"

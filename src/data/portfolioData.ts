@@ -56,6 +56,11 @@ export interface CertificateItem {
   year: string;
   issuedDate: string;
   detail: string;
+  width: number;
+  height: number;
+  thumbWebp480: string;
+  thumbWebp800: string;
+  thumbFallbackSrc: string;
   imageSrc: string;
   imageAlt: string;
 }
@@ -305,6 +310,11 @@ export const CERTIFICATES: CertificateItem[] = [
     issuedDate: '10 September 2026',
     detail:
       'Participated in the Internal Hackathon for SIH 2026 held on 10th September 2026 at Audisankara College of Engineering & Technology, Gudur, in association with Ministry of Education (Government of India), AICTE, and MoE’s Innovation Cell.',
+    width: 1292,
+    height: 962,
+    thumbWebp480: resolvePublicAsset('assets/thumbnails/cert-sih-2026-480w.webp'),
+    thumbWebp800: resolvePublicAsset('assets/thumbnails/cert-sih-2026-800w.webp'),
+    thumbFallbackSrc: resolvePublicAsset('assets/thumbnails/cert-sih-2026-thumb.jpg'),
     imageSrc: resolvePublicAsset('assets/aistudio/image_a913dd8e.png'),
     imageAlt:
       'Internal Hackathon for SIH 2026 Certificate of Participation awarded to Kaif Ali by Audisankara College of Engineering and Technology on 10 September 2026',
@@ -318,6 +328,11 @@ export const CERTIFICATES: CertificateItem[] = [
     issuedDate: '08 August 2026',
     detail:
       'Actively participated in CodeSprint-2026, an 8-hours national level hackathon conducted by Audisankara (Deemed to be University) on 08 August 2026.',
+    width: 1188,
+    height: 882,
+    thumbWebp480: resolvePublicAsset('assets/thumbnails/cert-codesprint-2026-480w.webp'),
+    thumbWebp800: resolvePublicAsset('assets/thumbnails/cert-codesprint-2026-800w.webp'),
+    thumbFallbackSrc: resolvePublicAsset('assets/thumbnails/cert-codesprint-2026-thumb.jpg'),
     imageSrc: resolvePublicAsset('assets/aistudio/image_c1ba6700.png'),
     imageAlt:
       'CodeSprint-2026 8-Hours National Level Hackathon Certificate of Participation awarded to M. Kaif Ali by Audisankara Deemed to be University on 08 August 2026',
@@ -331,6 +346,11 @@ export const CERTIFICATES: CertificateItem[] = [
     issuedDate: '01 October 2024',
     detail:
       'Passed the Annual Secondary Examination of the Bihar School Examination Board held in February 2024 from Patna Collegiate School, Patna, placed in First Division.',
+    width: 635,
+    height: 878,
+    thumbWebp480: resolvePublicAsset('assets/thumbnails/cert-bseb-2024-480w.webp'),
+    thumbWebp800: resolvePublicAsset('assets/thumbnails/cert-bseb-2024-800w.webp'),
+    thumbFallbackSrc: resolvePublicAsset('assets/thumbnails/cert-bseb-2024-thumb.jpg'),
     imageSrc: resolvePublicAsset('assets/aistudio/image_2fb88016.png'),
     imageAlt:
       'Bihar School Examination Board Secondary School Examination 2024 official passing certificate issued to Kaif Ali from Patna Collegiate School in First Division',
@@ -344,6 +364,11 @@ export const CERTIFICATES: CertificateItem[] = [
     issuedDate: '31 March 2024',
     detail:
       'Provisional certificate confirming passing of the Annual Secondary School Examination, 2024 from Patna Collegiate School, Patna, placed in First Division.',
+    width: 981,
+    height: 706,
+    thumbWebp480: resolvePublicAsset('assets/thumbnails/cert-bseb-provisional-2024-480w.webp'),
+    thumbWebp800: resolvePublicAsset('assets/thumbnails/cert-bseb-provisional-2024-800w.webp'),
+    thumbFallbackSrc: resolvePublicAsset('assets/thumbnails/cert-bseb-provisional-2024-thumb.jpg'),
     imageSrc: resolvePublicAsset('assets/aistudio/image_0d4c3cc2.png'),
     imageAlt:
       'Bihar School Examination Board Patna Provisional Certificate for Secondary School Examination 2024 issued to Kaif Ali from Patna Collegiate School in First Division',

@@ -43,15 +43,24 @@ function CertificateThumbnail({ cert }: { cert: CertificateItem }) {
       />
 
       {!hasError ? (
-        <img
-          src={cert.imageSrc}
-          alt={cert.imageAlt}
-          loading="lazy"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          onError={() => setHasError(true)}
-          className="relative z-10 max-h-full max-w-full w-auto h-auto object-contain transition-transform duration-300 ease-out group-hover:scale-[1.03]"
-        />
+        <picture className="relative z-10 flex items-center justify-center w-full h-full">
+          <source
+            type="image/webp"
+            srcSet={`${cert.thumbWebp480} 480w, ${cert.thumbWebp800} 800w`}
+            sizes="(max-width: 768px) 90vw, 460px"
+          />
+          <img
+            src={cert.thumbFallbackSrc}
+            alt={cert.imageAlt}
+            width={cert.width}
+            height={cert.height}
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            onError={() => setHasError(true)}
+            className="max-h-full max-w-full w-auto h-auto object-contain transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+          />
+        </picture>
       ) : (
         <div className="flex flex-col items-center justify-center gap-2 text-xs text-zinc-400">
           <Award className="w-6 h-6 text-red-500/80" aria-hidden="true" />
@@ -85,6 +94,7 @@ export function CertificatesSection() {
   const [inView, setInView] = useState(false);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [zoom, setZoom] = useState<number>(MIN_CERT_ZOOM);
+  const [fullResLoaded, setFullResLoaded] = useState<boolean>(false);
 
   const activeCert = activeIndex !== null ? CERTIFICATES[activeIndex] ?? null : null;
 
@@ -111,12 +121,14 @@ export function CertificatesSection() {
 
   const openModal = useCallback((index: number) => {
     lastOpenedIndexRef.current = index;
+    setFullResLoaded(false);
     setActiveIndex(index);
     setZoom(MIN_CERT_ZOOM);
   }, []);
 
   const closeModal = useCallback(() => {
     setActiveIndex(null);
+    setFullResLoaded(false);
     setZoom(MIN_CERT_ZOOM);
     const restoreIdx = lastOpenedIndexRef.current;
     if (restoreIdx !== null) {
@@ -128,6 +140,7 @@ export function CertificatesSection() {
 
   const navigateCert = useCallback(
     (direction: 'prev' | 'next') => {
+      setFullResLoaded(false);
       setActiveIndex((prev) => {
         if (prev === null) return null;
         return wrapCertificateIndex(prev, direction, CERTIFICATES.length);
@@ -363,11 +376,35 @@ export function CertificatesSection() {
                 ref={viewportRef}
                 className="relative flex-1 min-h-[260px] bg-[#040507] overflow-auto p-3 sm:p-5 flex"
               >
+                {!fullResLoaded && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-3 sm:inset-5 flex items-center justify-center"
+                  >
+                    <img
+                      src={activeCert.thumbWebp800}
+                      alt=""
+                      width={activeCert.width}
+                      height={activeCert.height}
+                      className="max-h-[60vh] sm:max-h-[68vh] w-auto max-w-full object-contain opacity-45 blur-[1px]"
+                    />
+                  </div>
+                )}
+
                 <img
                   key={activeCert.id}
+                  ref={(el) => {
+                    if (el && el.complete && el.naturalWidth > 0 && !fullResLoaded) {
+                      setFullResLoaded(true);
+                    }
+                  }}
                   src={activeCert.imageSrc}
                   alt={activeCert.imageAlt}
+                  width={activeCert.width}
+                  height={activeCert.height}
+                  decoding="async"
                   referrerPolicy="no-referrer"
+                  onLoad={() => setFullResLoaded(true)}
                   onDoubleClick={() =>
                     setZoom((z) => (z > MIN_CERT_ZOOM ? MIN_CERT_ZOOM : 1.75))
                   }
@@ -376,11 +413,11 @@ export function CertificatesSection() {
                       ? { width: `${zoomPercent}%`, maxWidth: 'none', height: 'auto' }
                       : undefined
                   }
-                  className={`m-auto select-none shadow-[0_12px_40px_rgba(0,0,0,0.85)] border border-white/10 transition-[width] duration-200 ease-out ${
+                  className={`relative z-10 m-auto select-none shadow-[0_12px_40px_rgba(0,0,0,0.85)] border border-white/10 transition-[width,opacity] duration-200 ease-out ${
                     zoom === MIN_CERT_ZOOM
                       ? 'max-h-[60vh] sm:max-h-[68vh] w-auto max-w-full object-contain cursor-zoom-in'
                       : 'object-contain cursor-zoom-out'
-                  }`}
+                  } ${fullResLoaded ? 'opacity-100' : 'opacity-0'}`}
                 />
               </div>
 

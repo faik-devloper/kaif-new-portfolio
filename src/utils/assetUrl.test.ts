@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   isStaticHostingEnvironment,
   normalizeBasePath,
@@ -104,4 +106,44 @@ test('isStaticHostingEnvironment detects static Pages hosts only when no externa
     }),
     false,
   );
+});
+
+test('all optimized media and original certificates exist and resolve under /kaif-new-portfolio/', () => {
+  const publicDir = path.resolve(import.meta.dirname, '../../public');
+  const requiredAssets = [
+    'assets/optimized/apex-velocity-web.mp4',
+    'assets/optimized/apex-velocity-poster.webp',
+    'assets/optimized/apex-velocity-poster.jpg',
+    'assets/optimized/kaif-portrait-800w.webp',
+    'assets/optimized/kaif-portrait-1365w.webp',
+    'assets/optimized/smart-math-800w.webp',
+    'assets/optimized/smart-math-1302w.webp',
+    'assets/optimized/previous-portfolio-800w.webp',
+    'assets/optimized/previous-portfolio-1280w.webp',
+    'assets/thumbnails/cert-sih-2026-480w.webp',
+    'assets/thumbnails/cert-sih-2026-800w.webp',
+    'assets/thumbnails/cert-sih-2026-thumb.jpg',
+    'assets/thumbnails/cert-codesprint-2026-480w.webp',
+    'assets/thumbnails/cert-codesprint-2026-800w.webp',
+    'assets/thumbnails/cert-codesprint-2026-thumb.jpg',
+    'assets/thumbnails/cert-bseb-2024-480w.webp',
+    'assets/thumbnails/cert-bseb-2024-800w.webp',
+    'assets/thumbnails/cert-bseb-2024-thumb.jpg',
+    'assets/thumbnails/cert-bseb-provisional-2024-480w.webp',
+    'assets/thumbnails/cert-bseb-provisional-2024-800w.webp',
+    'assets/thumbnails/cert-bseb-provisional-2024-thumb.jpg',
+    'assets/aistudio/Apex_Velocity___3D_Circuit_Car_Racing_2026-12-02_05-20-25_c68aec74.mp4',
+    'assets/aistudio/image_a913dd8e.png',
+    'assets/aistudio/image_c1ba6700.png',
+    'assets/aistudio/image_2fb88016.png',
+    'assets/aistudio/image_0d4c3cc2.png',
+  ];
+
+  for (const rel of requiredAssets) {
+    assert.equal(fs.existsSync(path.join(publicDir, rel)), true, `Missing asset: ${rel}`);
+    assert.equal(
+      resolvePublicAsset(rel, '/kaif-new-portfolio/'),
+      `/kaif-new-portfolio/${rel}`,
+    );
+  }
 });
