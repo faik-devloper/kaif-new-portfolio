@@ -186,6 +186,7 @@ export function ContactSection() {
       href: `mailto:${PERSONAL_PROFILE.contact.email}`,
       icon: Mail,
       external: false,
+      relMe: false,
     },
     {
       label: 'WhatsApp',
@@ -193,6 +194,7 @@ export function ContactSection() {
       href: PERSONAL_PROFILE.contact.whatsappUrl,
       icon: MessageCircle,
       external: true,
+      relMe: false,
     },
     {
       label: 'GitHub',
@@ -200,6 +202,7 @@ export function ContactSection() {
       href: PERSONAL_PROFILE.contact.github,
       icon: Github,
       external: true,
+      relMe: true,
     },
     {
       label: 'LinkedIn',
@@ -207,6 +210,7 @@ export function ContactSection() {
       href: PERSONAL_PROFILE.contact.linkedin,
       icon: Linkedin,
       external: true,
+      relMe: true,
     },
     {
       label: 'Instagram',
@@ -214,6 +218,7 @@ export function ContactSection() {
       href: PERSONAL_PROFILE.contact.instagram,
       icon: Instagram,
       external: true,
+      relMe: true,
     },
   ];
 
@@ -245,7 +250,13 @@ export function ContactSection() {
                     href={item.href}
                     aria-label={item.ariaLabel}
                     target={item.external ? '_blank' : undefined}
-                    rel={item.external ? 'noopener noreferrer' : undefined}
+                    rel={
+                      item.external
+                        ? item.relMe
+                          ? 'me noopener noreferrer'
+                          : 'noopener noreferrer'
+                        : undefined
+                    }
                     data-sfx="social"
                     data-spotlight
                     className="spotlight-surface neon-social-row group relative py-4 px-3 -mx-3 flex items-center justify-between gap-4 border border-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"

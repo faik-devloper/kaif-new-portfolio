@@ -165,7 +165,7 @@ export function HeroSection({
             <div
               role="button"
               tabIndex={0}
-              aria-label="Kaif 3D portrait showcase — click to pulse background scene"
+              aria-label="Kaif Ali 3D portrait showcase — click to pulse background scene"
               onClick={() => onPulse3d?.()}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
@@ -230,7 +230,8 @@ export function HeroSection({
                         />
                         <img
                           src={PRIMARY_PORTRAIT_SRC}
-                          alt="Kaif — Creative Developer"
+                          alt="Kaif Ali — Student and AI-Assisted Web & App Developer"
+                          title="Kaif Ali — Student | AI-Assisted Web & App Development"
                           width={1365}
                           height={768}
                           decoding="async"

@@ -1,0 +1,1409 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, initial-scale=1.0" />
+    <title>KAIF — Beyond The Screen | Promo Render</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #050507;
+        --crimson: #dc2626;
+        --crimson-bright: #ef4444;
+        --crimson-deep: #7f1d1d;
+        --font-display: 'Outfit', system-ui, -apple-system, sans-serif;
+        --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--bg);
+        color: #f4f4f5;
+        font-family: var(--font-body);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      #stage {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #050507;
+      }
+
+      canvas.layer {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        pointer-events: none;
+      }
+
+      #fx-bg {
+        z-index: 1;
+      }
+
+      #scenes {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        perspective: 1800px;
+        transform-style: preserve-3d;
+      }
+
+      #fx-fg {
+        z-index: 30;
+      }
+
+      #cinema-bars {
+        position: absolute;
+        inset: 0;
+        z-index: 35;
+        pointer-events: none;
+      }
+
+      .letterbox {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 36px;
+        background: #020203;
+        border-color: rgba(255, 255, 255, 0.08);
+      }
+
+      .letterbox.top {
+        top: 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .letterbox.bottom {
+        bottom: 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .hud-corner-brand {
+        position: absolute;
+        top: 48px;
+        left: 72px;
+        z-index: 36;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: rgba(228, 228, 231, 0.72);
+      }
+
+      .hud-corner-dot {
+        width: 8px;
+        height: 8px;
+        background: var(--crimson-bright);
+        box-shadow: 0 0 12px rgba(239, 68, 68, 0.9);
+      }
+
+      .hud-corner-act {
+        position: absolute;
+        top: 48px;
+        right: 72px;
+        z-index: 36;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: rgba(244, 244, 245, 0.56);
+      }
+
+      .scene {
+        position: absolute;
+        inset: 0;
+        display: none;
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+
+      .chrome-text {
+        background: linear-gradient(
+          112deg,
+          #ffffff 0%,
+          #d4d4d8 24%,
+          #ffffff 48%,
+          #71717a 66%,
+          #f4f4f5 84%,
+          #ffffff 100%
+        );
+        background-size: 220% 100%;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      .eyebrow {
+        font-family: var(--font-mono);
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: #ef4444;
+      }
+
+      .display-xl {
+        font-family: var(--font-display);
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        line-height: 1.03;
+      }
+
+      .tech-frame {
+        position: relative;
+        background: rgba(10, 11, 15, 0.92);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow:
+          0 35px 90px rgba(0, 0, 0, 0.85),
+          0 0 55px rgba(220, 38, 38, 0.16);
+      }
+
+      .bracket {
+        position: absolute;
+        width: 24px;
+        height: 24px;
+        pointer-events: none;
+        z-index: 6;
+      }
+
+      .bracket.tl {
+        top: -1px;
+        left: -1px;
+        border-top: 2px solid #ef4444;
+        border-left: 2px solid #ef4444;
+      }
+
+      .bracket.tr {
+        top: -1px;
+        right: -1px;
+        border-top: 2px solid rgba(228, 228, 231, 0.72);
+        border-right: 2px solid rgba(228, 228, 231, 0.72);
+      }
+
+      .bracket.bl {
+        bottom: -1px;
+        left: -1px;
+        border-bottom: 2px solid rgba(228, 228, 231, 0.72);
+        border-left: 2px solid rgba(228, 228, 231, 0.72);
+      }
+
+      .bracket.br {
+        bottom: -1px;
+        right: -1px;
+        border-bottom: 2px solid #ef4444;
+        border-right: 2px solid #ef4444;
+      }
+
+      /* ACT 1: INTRO */
+      #scene-1 {
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+      }
+
+      .intro-lockup {
+        position: relative;
+        text-align: center;
+        padding: 56px 96px;
+      }
+
+      .intro-kaif {
+        font-family: var(--font-display);
+        font-size: 210px;
+        font-weight: 900;
+        letter-spacing: 0.24em;
+        padding-left: 0.24em;
+        line-height: 0.95;
+        filter: drop-shadow(0 18px 42px rgba(0, 0, 0, 0.9))
+          drop-shadow(0 0 38px rgba(220, 38, 38, 0.3));
+      }
+
+      .intro-divider {
+        height: 2px;
+        margin: 28px auto;
+        background: linear-gradient(90deg, transparent, #dc2626 35%, #f4f4f5 50%, #dc2626 65%, transparent);
+      }
+
+      .intro-sub {
+        font-family: var(--font-mono);
+        font-size: 32px;
+        font-weight: 600;
+        letter-spacing: 0.42em;
+        padding-left: 0.42em;
+        color: #e4e4e7;
+        text-transform: uppercase;
+      }
+
+      .intro-tag-pill {
+        margin-top: 22px;
+        font-family: var(--font-mono);
+        font-size: 16px;
+        letter-spacing: 0.3em;
+        color: #f87171;
+        text-transform: uppercase;
+      }
+
+      .scan-beam {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, transparent 0%, #dc2626 25%, #ffffff 50%, #dc2626 75%, transparent 100%);
+        box-shadow: 0 0 28px 6px rgba(220, 38, 38, 0.7);
+        pointer-events: none;
+      }
+
+      /* ACT 2: PORTRAIT */
+      #scene-2 {
+        align-items: center;
+        justify-content: center;
+        padding: 80px 110px;
+      }
+
+      .portrait-grid {
+        display: grid;
+        grid-template-columns: 760px 1fr;
+        gap: 84px;
+        align-items: center;
+        width: 100%;
+        max-width: 1700px;
+      }
+
+      .portrait-card {
+        width: 760px;
+        height: 460px;
+        overflow: hidden;
+        padding: 14px;
+        background: linear-gradient(145deg, rgba(24, 24, 27, 0.95), rgba(8, 8, 11, 0.98));
+      }
+
+      .portrait-inner {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #050507;
+      }
+
+      .portrait-inner img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 22%;
+        display: block;
+      }
+
+      .portrait-label {
+        position: absolute;
+        top: 18px;
+        left: 18px;
+        padding: 7px 14px;
+        background: rgba(5, 5, 7, 0.86);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        font-family: var(--font-mono);
+        font-size: 13px;
+        letter-spacing: 0.26em;
+        color: #f4f4f5;
+      }
+
+      .bio-headline {
+        margin-top: 18px;
+        font-size: 68px;
+      }
+
+      .bio-summary {
+        margin-top: 24px;
+        font-size: 24px;
+        line-height: 1.55;
+        color: #d4d4d8;
+        max-width: 780px;
+      }
+
+      .bio-facts {
+        margin-top: 34px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+
+      .bio-fact-box {
+        padding: 20px 24px;
+        background: rgba(12, 13, 18, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-left: 3px solid #dc2626;
+      }
+
+      .bio-fact-k {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #f87171;
+      }
+
+      .bio-fact-v {
+        margin-top: 8px;
+        font-size: 20px;
+        font-weight: 600;
+        color: #ffffff;
+        line-height: 1.35;
+      }
+
+      /* ACT 3: APEX VELOCITY */
+      #scene-3 {
+        align-items: center;
+        justify-content: center;
+        padding: 84px 96px 64px;
+      }
+
+      .apex-stage {
+        position: relative;
+        width: 1640px;
+        height: 856px;
+        padding: 12px;
+      }
+
+      .apex-viewport {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #040406;
+      }
+
+      #apex-frame-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .apex-vignette {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(180deg, rgba(5, 5, 7, 0.45) 0%, transparent 18%, transparent 64%, rgba(5, 5, 7, 0.96) 100%),
+          linear-gradient(90deg, rgba(5, 5, 7, 0.78) 0%, transparent 42%);
+        pointer-events: none;
+      }
+
+      .apex-hud {
+        position: absolute;
+        bottom: 34px;
+        left: 42px;
+        right: 42px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 32px;
+      }
+
+      .apex-title {
+        font-family: var(--font-display);
+        font-size: 64px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #ffffff;
+        line-height: 1;
+      }
+
+      .apex-sub {
+        margin-top: 10px;
+        font-size: 21px;
+        color: #d4d4d8;
+      }
+
+      .apex-meta-strip {
+        display: flex;
+        gap: 14px;
+      }
+
+      .apex-chip {
+        padding: 10px 18px;
+        background: rgba(8, 9, 12, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        font-family: var(--font-mono);
+        font-size: 14px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #e4e4e7;
+      }
+
+      .apex-chip.red {
+        border-color: rgba(239, 68, 68, 0.55);
+        color: #fca5a5;
+      }
+
+      /* ACT 4: SMART MATH SOLVER & OTHER REAL PROJECTS */
+      #scene-4 {
+        align-items: center;
+        justify-content: center;
+        padding: 78px 96px;
+      }
+
+      .projects-stage {
+        position: relative;
+        width: 1720px;
+        height: 860px;
+      }
+
+      .subact {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        align-items: center;
+        gap: 64px;
+      }
+
+      #subact-math {
+        grid-template-columns: 980px 1fr;
+      }
+
+      .shot-frame {
+        padding: 12px;
+        background: rgba(11, 12, 16, 0.96);
+      }
+
+      .shot-frame img {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-height: 760px;
+        object-fit: contain;
+        background: #06070a;
+      }
+
+      .feat-list {
+        margin-top: 28px;
+        list-style: none;
+        display: grid;
+        gap: 14px;
+      }
+
+      .feat-list li {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px 18px;
+        background: rgba(12, 13, 18, 0.88);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        font-size: 20px;
+        color: #e4e4e7;
+      }
+
+      .feat-bar {
+        width: 10px;
+        height: 2px;
+        background: #ef4444;
+        flex-shrink: 0;
+      }
+
+      #subact-archive {
+        grid-template-columns: 860px 1fr;
+      }
+
+      .archive-grid {
+        margin-top: 26px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+      }
+
+      .archive-card {
+        padding: 22px 24px;
+        background: rgba(12, 13, 18, 0.92);
+        border: 1px solid rgba(255, 255, 255, 0.13);
+        border-top: 2px solid #dc2626;
+      }
+
+      .archive-card-type {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #f87171;
+      }
+
+      .archive-card-title {
+        margin-top: 8px;
+        font-family: var(--font-display);
+        font-size: 24px;
+        font-weight: 700;
+        color: #ffffff;
+        line-height: 1.2;
+      }
+
+      .archive-card-desc {
+        margin-top: 8px;
+        font-size: 16px;
+        line-height: 1.45;
+        color: #a1a1aa;
+      }
+
+      /* ACT 5: FOUR REAL CERTIFICATES */
+      #scene-5 {
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 78px 96px;
+      }
+
+      .cert-header {
+        width: 1700px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        margin-bottom: 32px;
+      }
+
+      .cert-counter {
+        font-family: var(--font-mono);
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        color: #f87171;
+      }
+
+      .cert-showcase {
+        position: relative;
+        width: 1700px;
+        height: 700px;
+      }
+
+      .cert-slide {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1020px 1fr;
+        gap: 64px;
+        align-items: center;
+      }
+
+      .cert-img-box {
+        height: 680px;
+        padding: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(8, 9, 13, 0.96);
+      }
+
+      .cert-img-box img {
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        display: block;
+      }
+
+      .cert-meta-title {
+        margin-top: 16px;
+        font-family: var(--font-display);
+        font-size: 46px;
+        font-weight: 800;
+        line-height: 1.12;
+        color: #ffffff;
+      }
+
+      .cert-meta-issuer {
+        margin-top: 16px;
+        font-size: 22px;
+        font-weight: 600;
+        color: #d4d4d8;
+      }
+
+      .cert-meta-detail {
+        margin-top: 20px;
+        font-size: 20px;
+        line-height: 1.55;
+        color: #a1a1aa;
+      }
+
+      .cert-progress-track {
+        width: 1700px;
+        height: 3px;
+        background: rgba(255, 255, 255, 0.1);
+        margin-top: 28px;
+      }
+
+      .cert-progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #dc2626, #f4f4f5);
+      }
+
+      /* ACT 6: BRAND FINALE */
+      #scene-6 {
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        padding: 80px 120px;
+        text-align: center;
+      }
+
+      .finale-wrap {
+        max-width: 1460px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .finale-vision {
+        font-family: var(--font-mono);
+        font-size: 20px;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #f87171;
+      }
+
+      .finale-tagline {
+        margin-top: 30px;
+        font-family: var(--font-display);
+        font-size: 64px;
+        font-weight: 800;
+        line-height: 1.15;
+        letter-spacing: -0.02em;
+        color: #ffffff;
+      }
+
+      .finale-brand {
+        margin-top: 38px;
+        font-family: var(--font-display);
+        font-size: 56px;
+        font-weight: 900;
+        letter-spacing: 0.22em;
+        padding-left: 0.22em;
+        white-space: nowrap;
+      }
+
+      .finale-url-box {
+        margin-top: 36px;
+        padding: 20px 42px;
+        background: rgba(12, 13, 18, 0.94);
+        border: 1px solid rgba(239, 68, 68, 0.55);
+        box-shadow: 0 0 42px rgba(220, 38, 38, 0.26);
+      }
+
+      .finale-url-label {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: #a1a1aa;
+      }
+
+      .finale-url {
+        margin-top: 8px;
+        font-family: var(--font-mono);
+        font-size: 27px;
+        font-weight: 600;
+        color: #ffffff;
+        letter-spacing: 0.03em;
+      }
+
+      #fade-veil {
+        position: absolute;
+        inset: 0;
+        z-index: 50;
+        background: #020203;
+        pointer-events: none;
+        opacity: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="fx-bg" class="layer" width="1920" height="1080"></canvas>
+
+      <div id="scenes">
+        <!-- ACT 1: 0-7s Cinematic KAIF Logo Reveal -->
+        <section id="scene-1" class="scene">
+          <div id="intro-scan-beam" class="scan-beam"></div>
+          <div id="intro-lockup" class="intro-lockup">
+            <div id="intro-kaif" class="intro-kaif chrome-text">KAIF</div>
+            <div id="intro-divider" class="intro-divider"></div>
+            <div id="intro-sub" class="intro-sub">BEYOND THE SCREEN</div>
+            <div id="intro-pill" class="intro-tag-pill">CREATIVE DEVELOPER · GAMES &amp; 3D EXPERIENCES</div>
+          </div>
+        </section>
+
+        <!-- ACT 2: 7-16s Real Portrait & Developer Introduction -->
+        <section id="scene-2" class="scene">
+          <div class="portrait-grid">
+            <div id="portrait-card" class="tech-frame portrait-card">
+              <span class="bracket tl"></span>
+              <span class="bracket tr"></span>
+              <span class="bracket bl"></span>
+              <span class="bracket br"></span>
+              <div class="portrait-inner">
+                <img
+                  id="portrait-img"
+                  src="/public/assets/aistudio/kaif_ali___26502dfe.png"
+                  alt="Kaif Ali portrait"
+                />
+                <div class="portrait-label">KAIF ALI</div>
+              </div>
+            </div>
+
+            <div id="bio-panel">
+              <p class="eyebrow">01 // CREATIVE DEVELOPER · AI-ASSISTED CREATOR</p>
+              <h1 class="display-xl chrome-text bio-headline">
+                Building Ideas.<br />
+                Creating Experiences.<br />
+                <span style="color: #ef4444; -webkit-text-fill-color: #ef4444;">Beyond the Screen.</span>
+              </h1>
+              <p class="bio-summary">
+                Turning imagination into playable games, computation tools, and interactive 3D digital solutions.
+              </p>
+              <div id="bio-facts" class="bio-facts">
+                <div class="bio-fact-box">
+                  <div class="bio-fact-k">Education Track</div>
+                  <div class="bio-fact-v">Diploma in Computer Engineering (CME)<br />Audisankara College</div>
+                </div>
+                <div class="bio-fact-box">
+                  <div class="bio-fact-k">Studio Vision</div>
+                  <div class="bio-fact-v">Building toward an independent studio for games &amp; applications</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ACT 3: 16-30s Apex Velocity Gameplay Showcase -->
+        <section id="scene-3" class="scene">
+          <div id="apex-stage" class="tech-frame apex-stage">
+            <span class="bracket tl"></span>
+            <span class="bracket tr"></span>
+            <span class="bracket bl"></span>
+            <span class="bracket br"></span>
+            <div class="apex-viewport">
+              <img
+                id="apex-frame-img"
+                src="/promo-video/.work/apex-frames/part1_0001.jpg"
+                alt="Apex Velocity 3D Circuit Car Racing gameplay"
+              />
+              <div class="apex-vignette"></div>
+              <div id="apex-hud" class="apex-hud">
+                <div>
+                  <p class="eyebrow" style="margin-bottom: 10px;">02 // FLAGSHIP GAMEPLAY CAPTURE</p>
+                  <h2 class="apex-title">APEX VELOCITY</h2>
+                  <p class="apex-sub">3D Circuit Car Racing · Interactive Driving Showcase</p>
+                </div>
+                <div class="apex-meta-strip">
+                  <div class="apex-chip red">IN ACTIVE DEVELOPMENT</div>
+                  <div class="apex-chip">REAL GAMEPLAY FOOTAGE</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ACT 4: 30-40s Smart Math Solver & Other Real Projects -->
+        <section id="scene-4" class="scene">
+          <div class="projects-stage">
+            <!-- 30-35.2s: Smart Math Solver -->
+            <div id="subact-math" class="subact">
+              <div id="math-shot-card" class="tech-frame shot-frame">
+                <span class="bracket tl"></span>
+                <span class="bracket tr"></span>
+                <span class="bracket bl"></span>
+                <span class="bracket br"></span>
+                <img
+                  src="/public/assets/aistudio/image_94acb4b9.png"
+                  alt="Smart Math Solver application screenshot"
+                />
+              </div>
+              <div id="math-copy">
+                <p class="eyebrow">03 // COMPUTATION SUITE</p>
+                <h2 class="display-xl chrome-text" style="margin-top: 16px; font-size: 56px;">
+                  Smart Math Solver
+                </h2>
+                <p style="margin-top: 16px; font-size: 21px; color: #a1a1aa; line-height: 1.5;">
+                  Making problem-solving clearer, faster, and accessible across regional languages.
+                </p>
+                <ul class="feat-list">
+                  <li><span class="feat-bar"></span>Basic &amp; Scientific Calculator + Solver</li>
+                  <li><span class="feat-bar"></span>Decimal, Binary, Octal &amp; Hex Converter</li>
+                  <li><span class="feat-bar"></span>English, Hindi, Roman Hindi &amp; Telugu UI</li>
+                  <li><span class="feat-bar"></span>Local-First Engine + Optional AI Fallback</li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- 35.2-40s: Previous Portfolio & Real Builds -->
+            <div id="subact-archive" class="subact">
+              <div id="archive-shot-card" class="tech-frame shot-frame">
+                <span class="bracket tl"></span>
+                <span class="bracket tr"></span>
+                <span class="bracket bl"></span>
+                <span class="bracket br"></span>
+                <img
+                  src="/public/assets/aistudio/image_a5034b34.png"
+                  alt="Previous Portfolio website screenshot"
+                />
+              </div>
+              <div id="archive-copy">
+                <p class="eyebrow">04 // REAL BUILDS &amp; PROTOTYPES</p>
+                <h2 class="display-xl chrome-text" style="margin-top: 14px; font-size: 48px;">
+                  From First Apps to 3D Worlds
+                </h2>
+                <div class="archive-grid">
+                  <div class="archive-card">
+                    <div class="archive-card-type">Hackathon · Team CYBERLEEKS</div>
+                    <div class="archive-card-title">ULPIN 3D</div>
+                    <div class="archive-card-desc">3D vertical property mapping &amp; interactive floor hierarchy prototype.</div>
+                  </div>
+                  <div class="archive-card">
+                    <div class="archive-card-type">Playable Browser Game</div>
+                    <div class="archive-card-title">Mini Slingshot Challenge</div>
+                    <div class="archive-card-desc">Physics-inspired interactive browser game — first playable game build.</div>
+                  </div>
+                  <div class="archive-card">
+                    <div class="archive-card-type">UI Prototype</div>
+                    <div class="archive-card-title">MindCare</div>
+                    <div class="archive-card-desc">Student wellness concept with mood check-ins &amp; curated resources.</div>
+                  </div>
+                  <div class="archive-card">
+                    <div class="archive-card-type">Web Evolution</div>
+                    <div class="archive-card-title">Earlier Portfolio, Notes &amp; Calc</div>
+                    <div class="archive-card-desc">Iterative milestones powering continuous growth into 3D engineering.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ACT 5: 40-50s Four Actual Certificates -->
+        <section id="scene-5" class="scene">
+          <div class="cert-header">
+            <div>
+              <p class="eyebrow">05 // VERIFIED CREDENTIALS</p>
+              <h2 class="display-xl chrome-text" style="margin-top: 10px; font-size: 50px;">
+                Achievements &amp; Certificates
+              </h2>
+            </div>
+            <div id="cert-counter" class="cert-counter">01 / 04</div>
+          </div>
+
+          <div class="cert-showcase">
+            <!-- Cert 1 -->
+            <div id="cert-0" class="cert-slide">
+              <div class="tech-frame cert-img-box">
+                <span class="bracket tl"></span><span class="bracket tr"></span>
+                <span class="bracket bl"></span><span class="bracket br"></span>
+                <img src="/public/assets/aistudio/image_a913dd8e.png" alt="Internal Hackathon for SIH 2026 Certificate" />
+              </div>
+              <div>
+                <p class="eyebrow">10 SEPTEMBER 2026 · CERTIFICATE OF PARTICIPATION</p>
+                <h3 class="cert-meta-title">Internal Hackathon for SIH 2026</h3>
+                <p class="cert-meta-issuer">Audisankara College of Engineering &amp; Technology (Autonomous) · ACIC-ASIIC</p>
+                <p class="cert-meta-detail">
+                  Smart India Hackathon 2026 institutional round held in association with Ministry of Education, AICTE, and MoE’s Innovation Cell.
+                </p>
+              </div>
+            </div>
+
+            <!-- Cert 2 -->
+            <div id="cert-1" class="cert-slide">
+              <div class="tech-frame cert-img-box">
+                <span class="bracket tl"></span><span class="bracket tr"></span>
+                <span class="bracket bl"></span><span class="bracket br"></span>
+                <img src="/public/assets/aistudio/image_c1ba6700.png" alt="CodeSprint-2026 Certificate" />
+              </div>
+              <div>
+                <p class="eyebrow">08 AUGUST 2026 · 8-HOURS NATIONAL LEVEL HACKATHON</p>
+                <h3 class="cert-meta-title">CodeSprint-2026</h3>
+                <p class="cert-meta-issuer">Audisankara (Deemed to be University) · ACIC-ASIIC</p>
+                <p class="cert-meta-detail">
+                  Certificate of Participation for completing an 8-hours national level hackathon conducted at Audisankara University.
+                </p>
+              </div>
+            </div>
+
+            <!-- Cert 3 -->
+            <div id="cert-2" class="cert-slide">
+              <div class="tech-frame cert-img-box">
+                <span class="bracket tl"></span><span class="bracket tr"></span>
+                <span class="bracket bl"></span><span class="bracket br"></span>
+                <img src="/public/assets/aistudio/image_2fb88016.png" alt="BSEB Secondary School Examination 2024 Official Certificate" />
+              </div>
+              <div>
+                <p class="eyebrow">01 OCTOBER 2024 · OFFICIAL BOARD CERTIFICATE</p>
+                <h3 class="cert-meta-title">Secondary School Examination, 2024</h3>
+                <p class="cert-meta-issuer">Bihar School Examination Board (BSEB), Patna · First Division</p>
+                <p class="cert-meta-detail">
+                  Official passing certificate from Patna Collegiate School, Patna — placed in First Division.
+                </p>
+              </div>
+            </div>
+
+            <!-- Cert 4 -->
+            <div id="cert-3" class="cert-slide">
+              <div class="tech-frame cert-img-box">
+                <span class="bracket tl"></span><span class="bracket tr"></span>
+                <span class="bracket bl"></span><span class="bracket br"></span>
+                <img src="/public/assets/aistudio/image_0d4c3cc2.png" alt="BSEB Provisional Certificate 2024" />
+              </div>
+              <div>
+                <p class="eyebrow">31 MARCH 2024 · PROVISIONAL CERTIFICATE</p>
+                <h3 class="cert-meta-title">Secondary School Examination, 2024 — Provisional</h3>
+                <p class="cert-meta-issuer">Bihar School Examination Board, Patna · First Division</p>
+                <p class="cert-meta-detail">
+                  Provisional board credential confirming First Division completion of Annual Secondary Examination, 2024.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="cert-progress-track">
+            <div id="cert-progress-fill" class="cert-progress-fill" style="width: 25%"></div>
+          </div>
+        </section>
+
+        <!-- ACT 6: 50-60s Powerful Brand Finale -->
+        <section id="scene-6" class="scene">
+          <div class="finale-wrap">
+            <p id="finale-vision" class="finale-vision">FUTURE STUDIO VISION · CONTINUOUS EVOLUTION</p>
+            <h2 id="finale-tagline" class="finale-tagline">
+              “Don't just see what I know.<br />
+              <span style="color: #ef4444;">Experience what I can create.</span>”
+            </h2>
+            <div id="finale-brand" class="finale-brand chrome-text">KAIF — BEYOND THE SCREEN</div>
+            <div id="finale-url-box" class="finale-url-box">
+              <div class="finale-url-label">EXPLORE THE LIVE INTERACTIVE PORTFOLIO</div>
+              <div class="finale-url">https://faik-devloper.github.io/kaif-new-portfolio/</div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <canvas id="fx-fg" class="layer" width="1920" height="1080"></canvas>
+
+      <div id="cinema-bars">
+        <div class="letterbox top"></div>
+        <div class="letterbox bottom"></div>
+      </div>
+
+      <div id="hud-brand" class="hud-corner-brand">
+        <span class="hud-corner-dot"></span>
+        <span>KAIF // BEYOND THE SCREEN</span>
+      </div>
+      <div id="hud-act" class="hud-corner-act">00:00</div>
+
+      <div id="fade-veil"></div>
+    </div>
+
+    <script>
+      (function () {
+        const bgCanvas = document.getElementById('fx-bg');
+        const bgCtx = bgCanvas.getContext('2d');
+        const fgCanvas = document.getElementById('fx-fg');
+        const fgCtx = fgCanvas.getContext('2d');
+
+        const s1 = document.getElementById('scene-1');
+        const s2 = document.getElementById('scene-2');
+        const s3 = document.getElementById('scene-3');
+        const s4 = document.getElementById('scene-4');
+        const s5 = document.getElementById('scene-5');
+        const s6 = document.getElementById('scene-6');
+        const hudBrand = document.getElementById('hud-brand');
+        const hudAct = document.getElementById('hud-act');
+        const fadeVeil = document.getElementById('fade-veil');
+
+        const apexImg = document.getElementById('apex-frame-img');
+
+        // Deterministic PRNG for particles
+        function mulberry32(a) {
+          return function () {
+            let t = (a += 0x6d2b79f5);
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          };
+        }
+
+        const rand = mulberry32(20261202);
+        const particles = Array.from({ length: 240 }, () => ({
+          x: (rand() - 0.5) * 2600,
+          y: (rand() - 0.5) * 1600,
+          z: rand() * 1400 + 100,
+          speedZ: 60 + rand() * 190,
+          size: 1.0 + rand() * 2.4,
+          red: rand() > 0.62,
+          phase: rand() * Math.PI * 2,
+        }));
+
+        const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+        const smooth = (a, b, x) => {
+          const t = clamp((x - a) / (b - a), 0, 1);
+          return t * t * (3 - 2 * t);
+        };
+        const lerp = (a, b, t) => a + (b - a) * t;
+        const easeOutCubic = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+
+        function apexSrcForTime(t) {
+          // 16.0 - 20.0 -> part1_0001..0120 (120 frames)
+          // 20.0 - 30.0 -> part2_0001..0300 (300 frames)
+          if (t < 20.0) {
+            const idx = clamp(Math.floor((t - 16.0) * 30) + 1, 1, 120);
+            return `/promo-video/.work/apex-frames/part1_${String(idx).padStart(4, '0')}.jpg`;
+          }
+          const idx = clamp(Math.floor((t - 20.0) * 30) + 1, 1, 300);
+          return `/promo-video/.work/apex-frames/part2_${String(idx).padStart(4, '0')}.jpg`;
+        }
+
+        function drawBackground(t) {
+          const w = 1920;
+          const h = 1080;
+          bgCtx.fillStyle = '#050507';
+          bgCtx.fillRect(0, 0, w, h);
+
+          // Moving crimson cosmic glow
+          const glowX = w * (0.5 + 0.12 * Math.sin(t * 0.25));
+          const glowY = h * (0.46 + 0.06 * Math.cos(t * 0.32));
+          const rad = bgCtx.createRadialGradient(glowX, glowY, 30, glowX, glowY, 920);
+          const pulse = 0.20 + 0.07 * Math.sin(t * 2.1);
+          rad.addColorStop(0, `rgba(185, 28, 28, ${pulse})`);
+          rad.addColorStop(0.45, 'rgba(69, 10, 10, 0.14)');
+          rad.addColorStop(1, 'rgba(5, 5, 7, 0)');
+          bgCtx.fillStyle = rad;
+          bgCtx.fillRect(0, 0, w, h);
+
+          // Metallic cool edge glow
+          const cool = bgCtx.createRadialGradient(w * 0.82, h * 0.18, 20, w * 0.82, h * 0.18, 700);
+          cool.addColorStop(0, 'rgba(212, 212, 216, 0.06)');
+          cool.addColorStop(1, 'rgba(5, 5, 7, 0)');
+          bgCtx.fillStyle = cool;
+          bgCtx.fillRect(0, 0, w, h);
+
+          // Perspective horizon grid floor
+          bgCtx.save();
+          bgCtx.strokeStyle = 'rgba(220, 38, 38, 0.14)';
+          bgCtx.lineWidth = 1;
+          const horizonY = 660;
+          const vx = w * 0.5 + Math.sin(t * 0.22) * 80;
+          for (let i = -14; i <= 14; i++) {
+            const xBottom = vx + i * 240;
+            bgCtx.beginPath();
+            bgCtx.moveTo(vx + i * 26, horizonY);
+            bgCtx.lineTo(xBottom, h);
+            bgCtx.stroke();
+          }
+          const gridScroll = (t * 0.7) % 1;
+          for (let r = 0; r < 14; r++) {
+            const p = Math.pow((r + gridScroll) / 14, 2.2);
+            const y = horizonY + p * (h - horizonY);
+            bgCtx.strokeStyle = `rgba(255, 255, 255, ${0.03 + p * 0.08})`;
+            bgCtx.beginPath();
+            bgCtx.moveTo(0, y);
+            bgCtx.lineTo(w, y);
+            bgCtx.stroke();
+          }
+          bgCtx.restore();
+
+          // 3D depth star/dust particle stream
+          const cx = w * 0.5;
+          const cy = h * 0.48;
+          const fov = 560;
+          for (let i = 0; i < particles.length; i++) {
+            const pt = particles[i];
+            const zRaw = pt.z - t * pt.speedZ;
+            const z = ((zRaw % 1400) + 1400) % 1400 + 80;
+            const scale = fov / z;
+            const sx = cx + (pt.x + Math.sin(t * 0.4 + pt.phase) * 40) * scale;
+            const sy = cy + (pt.y + Math.cos(t * 0.35 + pt.phase) * 28) * scale;
+            if (sx < -20 || sx > w + 20 || sy < -20 || sy > h + 20) continue;
+
+            const depthAlpha = clamp(1 - z / 1450, 0.08, 0.92);
+            const radius = pt.size * scale * 1.45;
+            bgCtx.fillStyle = pt.red
+              ? `rgba(239, 68, 68, ${depthAlpha * 0.82})`
+              : `rgba(228, 228, 231, ${depthAlpha * 0.65})`;
+            bgCtx.beginPath();
+            bgCtx.arc(sx, sy, Math.max(0.7, radius), 0, Math.PI * 2);
+            bgCtx.fill();
+          }
+        }
+
+        function drawForeground(t) {
+          const w = 1920;
+          const h = 1080;
+          fgCtx.clearRect(0, 0, w, h);
+
+          // Subtle cut transition flash peaks
+          const cutTimes = [3.26, 7.0, 16.0, 20.0, 30.0, 35.2, 40.0, 50.0];
+          let flash = 0;
+          for (const ct of cutTimes) {
+            const dist = Math.abs(t - ct);
+            if (dist < 0.28) {
+              flash = Math.max(flash, 1 - dist / 0.28);
+            }
+          }
+
+          if (flash > 0) {
+            const beam = fgCtx.createLinearGradient(0, h * 0.48, 0, h * 0.52);
+            beam.addColorStop(0, 'rgba(220, 38, 38, 0)');
+            beam.addColorStop(0.5, `rgba(239, 68, 68, ${flash * 0.35})`);
+            beam.addColorStop(1, 'rgba(220, 38, 38, 0)');
+            fgCtx.fillStyle = beam;
+            fgCtx.fillRect(0, h * 0.42, w, h * 0.16);
+
+            fgCtx.fillStyle = `rgba(255, 255, 255, ${flash * 0.08})`;
+            fgCtx.fillRect(0, 0, w, h);
+          }
+
+          // Subtle dark cinema edge vignette
+          const vig = fgCtx.createRadialGradient(w * 0.5, h * 0.5, 580, w * 0.5, h * 0.5, 1180);
+          vig.addColorStop(0, 'rgba(0,0,0,0)');
+          vig.addColorStop(1, 'rgba(0,0,0,0.48)');
+          fgCtx.fillStyle = vig;
+          fgCtx.fillRect(0, 0, w, h);
+        }
+
+        function showScene(el, active) {
+          el.style.display = active ? 'flex' : 'none';
+        }
+
+        window.__setTime = async function (rawT) {
+          const t = clamp(Number(rawT) || 0, 0, 60);
+          drawBackground(t);
+          drawForeground(t);
+
+          // HUD chapter indicator & visibility
+          const chapterLabel =
+            t < 7
+              ? '00 // OVERTURE'
+              : t < 16
+                ? '01 // IDENTITY'
+                : t < 30
+                  ? '02 // APEX VELOCITY'
+                  : t < 40
+                    ? '03 // PROJECTS'
+                    : t < 50
+                      ? '04 // CREDENTIALS'
+                      : '05 // VISION';
+          hudAct.textContent = chapterLabel;
+          const hudOpacity = t < 2.2 ? smooth(1.6, 2.5, t) : t > 58.4 ? 1 - smooth(58.4, 59.6, t) : 1;
+          hudBrand.style.opacity = String(hudOpacity);
+          hudAct.style.opacity = String(hudOpacity);
+
+          // Fade veil at very start and end
+          let veilOpacity = 0;
+          if (t < 0.7) veilOpacity = 1 - smooth(0.0, 0.7, t);
+          if (t > 58.6) veilOpacity = smooth(58.6, 59.85, t);
+          fadeVeil.style.opacity = String(veilOpacity);
+
+          // ACT 1: 0 - 7s
+          const a1Active = t >= 0 && t < 7.25;
+          showScene(s1, a1Active);
+          if (a1Active) {
+            const enter = smooth(0, 0.6, t);
+            const exit = t > 6.45 ? 1 - smooth(6.45, 7.2, t) : 1;
+            s1.style.opacity = String(enter * exit);
+
+            const scanEl = document.getElementById('intro-scan-beam');
+            const scanP = smooth(0.9, 3.0, t);
+            scanEl.style.top = `${lerp(180, 900, scanP)}px`;
+            scanEl.style.opacity = String(t > 0.85 && t < 3.25 ? Math.sin(scanP * Math.PI) : 0);
+
+            const kaifEl = document.getElementById('intro-kaif');
+            const lockP = easeOutCubic(clamp((t - 2.3) / 1.15, 0, 1));
+            const dolly = lerp(1.0, 1.07, smooth(3.3, 7.0, t));
+            const rotX = lerp(24, 0, lockP);
+            const z = lerp(-240, 0, lockP);
+            kaifEl.style.opacity = String(smooth(2.25, 3.0, t));
+            kaifEl.style.transform = `translate3d(0, 0, ${z}px) rotateX(${rotX}deg) scale(${dolly})`;
+            kaifEl.style.backgroundPosition = `${lerp(10, 180, clamp((t - 3.2) / 3.5, 0, 1))}% 50%`;
+
+            const divEl = document.getElementById('intro-divider');
+            divEl.style.width = `${lerp(0, 740, easeOutCubic(clamp((t - 3.2) / 0.8, 0, 1)))}px`;
+
+            const subEl = document.getElementById('intro-sub');
+            subEl.style.opacity = String(smooth(3.45, 4.15, t));
+            subEl.style.transform = `translateY(${lerp(24, 0, easeOutCubic(clamp((t - 3.45) / 0.8, 0, 1)))}px)`;
+
+            const pillEl = document.getElementById('intro-pill');
+            pillEl.style.opacity = String(smooth(4.1, 4.8, t));
+          }
+
+          // ACT 2: 7 - 16s
+          const a2Active = t >= 6.8 && t < 16.25;
+          showScene(s2, a2Active);
+          if (a2Active) {
+            const enter = smooth(6.8, 7.45, t);
+            const exit = t > 15.35 ? 1 - smooth(15.35, 16.15, t) : 1;
+            s2.style.opacity = String(enter * exit);
+
+            const pCard = document.getElementById('portrait-card');
+            const pIn = easeOutCubic(clamp((t - 7.0) / 1.1, 0, 1));
+            const driftY = lerp(8, 2, smooth(7.0, 15.8, t));
+            const zoom = lerp(0.95, 1.03, smooth(7.0, 15.8, t));
+            pCard.style.transform = `translateX(${lerp(-90, 0, pIn)}px) rotateY(${driftY}deg) scale(${zoom})`;
+
+            const pImg = document.getElementById('portrait-img');
+            pImg.style.transform = `scale(${lerp(1.0, 1.06, smooth(7.0, 16.0, t))})`;
+
+            const bioEl = document.getElementById('bio-panel');
+            const bIn = easeOutCubic(clamp((t - 7.4) / 1.0, 0, 1));
+            bioEl.style.opacity = String(smooth(7.4, 8.2, t));
+            bioEl.style.transform = `translateX(${lerp(70, 0, bIn)}px)`;
+
+            const factsEl = document.getElementById('bio-facts');
+            const fIn = easeOutCubic(clamp((t - 10.6) / 0.9, 0, 1));
+            factsEl.style.opacity = String(smooth(10.6, 11.4, t));
+            factsEl.style.transform = `translateY(${lerp(30, 0, fIn)}px)`;
+          }
+
+          // ACT 3: 16 - 30s (Real Apex Velocity Footage)
+          const a3Active = t >= 15.8 && t < 30.25;
+          showScene(s3, a3Active);
+          if (a3Active) {
+            const enter = smooth(15.8, 16.4, t);
+            const exit = t > 29.4 ? 1 - smooth(29.4, 30.15, t) : 1;
+            s3.style.opacity = String(enter * exit);
+
+            const nextSrc = apexSrcForTime(t);
+            if (!apexImg.src.endsWith(nextSrc)) {
+              apexImg.src = nextSrc;
+              await new Promise((resolve) => {
+                if (apexImg.complete && apexImg.naturalWidth > 0) {
+                  resolve();
+                  return;
+                }
+                const done = () => resolve();
+                apexImg.addEventListener('load', done, { once: true });
+                apexImg.addEventListener('error', done, { once: true });
+              });
+            }
+
+            const apexStage = document.getElementById('apex-stage');
+            const introSweep = easeOutCubic(clamp((t - 16.0) / 1.25, 0, 1));
+            const rotY = lerp(-8, 0, introSweep);
+            const rotX = lerp(4, 0, introSweep);
+            const sc = lerp(0.92, 1.0, introSweep) * lerp(1.0, 1.025, smooth(20.0, 29.5, t));
+            apexStage.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg) scale(${sc})`;
+          }
+
+          // ACT 4: 30 - 40s (Smart Math Solver & Other Real Projects)
+          const a4Active = t >= 29.8 && t < 40.25;
+          showScene(s4, a4Active);
+          if (a4Active) {
+            const enter = smooth(29.8, 30.4, t);
+            const exit = t > 39.4 ? 1 - smooth(39.4, 40.15, t) : 1;
+            s4.style.opacity = String(enter * exit);
+
+            const mathEl = document.getElementById('subact-math');
+            const archEl = document.getElementById('subact-archive');
+
+            const isMath = t < 35.2;
+            if (isMath) {
+              mathEl.style.display = 'grid';
+              archEl.style.display = 'none';
+              const mIn = easeOutCubic(clamp((t - 30.0) / 0.8, 0, 1));
+              const mExit = t > 34.6 ? 1 - smooth(34.6, 35.15, t) : 1;
+              mathEl.style.opacity = String(smooth(30.0, 30.45, t) * mExit);
+
+              const card = document.getElementById('math-shot-card');
+              card.style.transform = `rotateY(${lerp(8, 3, smooth(30.0, 35.0, t))}deg) scale(${lerp(0.94, 1.01, mIn)})`;
+
+              const copy = document.getElementById('math-copy');
+              copy.style.transform = `translateX(${lerp(55, 0, mIn)}px)`;
+            } else {
+              mathEl.style.display = 'none';
+              archEl.style.display = 'grid';
+              const arIn = easeOutCubic(clamp((t - 35.2) / 0.75, 0, 1));
+              archEl.style.opacity = String(smooth(35.2, 35.65, t));
+
+              const card = document.getElementById('archive-shot-card');
+              card.style.transform = `rotateY(${lerp(7, 2, smooth(35.2, 39.8, t))}deg) scale(${lerp(0.95, 1.0, arIn)})`;
+
+              const copy = document.getElementById('archive-copy');
+              copy.style.transform = `translateX(${lerp(50, 0, arIn)}px)`;
+            }
+          }
+
+          // ACT 5: 40 - 50s (Four Real Certificates)
+          const a5Active = t >= 39.8 && t < 50.25;
+          showScene(s5, a5Active);
+          if (a5Active) {
+            const enter = smooth(39.8, 40.35, t);
+            const exit = t > 49.4 ? 1 - smooth(49.4, 50.15, t) : 1;
+            s5.style.opacity = String(enter * exit);
+
+            const localT = clamp(t - 40.0, 0, 9.999);
+            const activeIdx = clamp(Math.floor(localT / 2.5), 0, 3);
+            const slideT = localT - activeIdx * 2.5; // 0..2.5s
+
+            document.getElementById('cert-counter').textContent = `0${activeIdx + 1} / 04`;
+            document.getElementById('cert-progress-fill').style.width = `${clamp((localT / 10.0) * 100, 4, 100)}%`;
+
+            for (let i = 0; i < 4; i++) {
+              const slide = document.getElementById(`cert-${i}`);
+              if (i !== activeIdx) {
+                slide.style.display = 'none';
+              } else {
+                slide.style.display = 'grid';
+                const sIn = easeOutCubic(clamp(slideT / 0.5, 0, 1));
+                const sOut = slideT > 2.15 ? 1 - smooth(2.15, 2.48, slideT) : 1;
+                slide.style.opacity = String(smooth(0.0, 0.35, slideT) * sOut);
+                slide.style.transform = `translateX(${lerp(70, 0, sIn)}px) scale(${lerp(0.97, 1.015, slideT / 2.5)})`;
+              }
+            }
+          }
+
+          // ACT 6: 50 - 60s (Finale & Live URL)
+          const a6Active = t >= 49.8;
+          showScene(s6, a6Active);
+          if (a6Active) {
+            const enter = smooth(49.8, 50.45, t);
+            s6.style.opacity = String(enter);
+
+            const vEl = document.getElementById('finale-vision');
+            vEl.style.opacity = String(smooth(50.1, 50.8, t));
+
+            const tagEl = document.getElementById('finale-tagline');
+            const tIn = easeOutCubic(clamp((t - 50.7) / 1.1, 0, 1));
+            tagEl.style.opacity = String(smooth(50.7, 51.6, t));
+            tagEl.style.transform = `translateY(${lerp(36, 0, tIn)}px) scale(${lerp(0.95, 1.02, smooth(51.0, 59.5, t))})`;
+
+            const brandEl = document.getElementById('finale-brand');
+            const bIn = easeOutCubic(clamp((t - 52.3) / 1.0, 0, 1));
+            brandEl.style.opacity = String(smooth(52.3, 53.2, t));
+            brandEl.style.transform = `translateY(${lerp(24, 0, bIn)}px)`;
+            brandEl.style.backgroundPosition = `${lerp(0, 180, clamp((t - 52.5) / 5.5, 0, 1))}% 50%`;
+
+            const urlEl = document.getElementById('finale-url-box');
+            const uIn = easeOutCubic(clamp((t - 53.4) / 0.9, 0, 1));
+            urlEl.style.opacity = String(smooth(53.4, 54.3, t));
+            urlEl.style.transform = `translateY(${lerp(26, 0, uIn)}px)`;
+          }
+        };
+
+        // Initial render at t=0
+        void window.__setTime(0);
+      })();
+    </script>
+  </body>
+</html>

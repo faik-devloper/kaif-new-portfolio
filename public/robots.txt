@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://faik-devloper.github.io/kaif-new-portfolio/sitemap.xml

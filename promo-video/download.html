@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Download Promo Video — KAIF — Beyond The Screen</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: #060608;
+        color: #f4f4f5;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+      .card {
+        width: 100%;
+        max-width: 920px;
+        background: #0b0c10;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.75), 0 0 50px rgba(220, 38, 38, 0.14);
+        padding: 28px;
+      }
+      .eyebrow {
+        margin: 0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: #ef4444;
+      }
+      h1 {
+        margin: 10px 0 6px;
+        font-size: clamp(1.5rem, 2.5vw, 2rem);
+        letter-spacing: -0.02em;
+        color: #ffffff;
+      }
+      .specs {
+        margin: 0 0 20px;
+        font-size: 14px;
+        color: #a1a1aa;
+      }
+      .video-wrap {
+        background: #040406;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+      }
+      video {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: contain;
+        background: #040406;
+      }
+      .actions {
+        margin-top: 22px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 14px;
+      }
+      .btn-primary {
+        appearance: none;
+        border: 1px solid rgba(239, 68, 68, 0.75);
+        background: #dc2626;
+        color: #ffffff;
+        font-size: 15px;
+        font-weight: 700;
+        padding: 14px 26px;
+        cursor: pointer;
+        transition: background 150ms ease, box-shadow 150ms ease;
+      }
+      .btn-primary:hover:not(:disabled) {
+        background: #ef4444;
+        box-shadow: 0 0 24px rgba(239, 68, 68, 0.45);
+      }
+      .btn-primary:disabled {
+        opacity: 0.7;
+        cursor: wait;
+      }
+      .btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 14px 20px;
+        font-size: 14px;
+        font-weight: 600;
+        color: #e4e4e7;
+        background: #14151b;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        text-decoration: none;
+      }
+      .btn-secondary:hover {
+        border-color: rgba(239, 68, 68, 0.6);
+        color: #ffffff;
+      }
+      .progress-box {
+        margin-top: 16px;
+        display: none;
+      }
+      .progress-box.visible {
+        display: block;
+      }
+      .bar-track {
+        height: 6px;
+        background: rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+      }
+      .bar-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #dc2626, #f4f4f5);
+        transition: width 120ms linear;
+      }
+      .status-text {
+        margin: 8px 0 0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        color: #d4d4d8;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <p class="eyebrow">KAIF — BEYOND THE SCREEN // PROMO EXPORT</p>
+      <h1>Download Promotional Video (MP4)</h1>
+      <p id="file-specs" class="specs">
+        1920×1080 (16:9) · 30 FPS · H.264 + AAC Stereo · 60.0s · ~38.8 MB
+      </p>
+
+      <div class="video-wrap">
+        <video
+          id="preview-video"
+          controls
+          playsinline
+          preload="metadata"
+          src="/promo-video/output/kaif-beyond-the-screen-promo.mp4"
+        ></video>
+      </div>
+
+      <div class="actions">
+        <button id="download-btn" type="button" class="btn-primary">
+          Download MP4 (38.8 MB)
+        </button>
+        <a
+          id="direct-link"
+          class="btn-secondary"
+          href="/promo-video/output/kaif-beyond-the-screen-promo.mp4"
+          download="kaif-beyond-the-screen-promo.mp4"
+        >
+          Direct File Link
+        </a>
+      </div>
+
+      <div id="progress-box" class="progress-box" aria-live="polite">
+        <div class="bar-track"><div id="bar-fill" class="bar-fill"></div></div>
+        <p id="status-text" class="status-text">Preparing download...</p>
+      </div>
+    </main>
+
+    <script>
+      (function () {
+        const VIDEO_URL = '/promo-video/output/kaif-beyond-the-screen-promo.mp4';
+        const FILE_NAME = 'kaif-beyond-the-screen-promo.mp4';
+        const CHUNK_BYTES = 4 * 1024 * 1024; // 4 MiB chunks bypass proxy 32 MiB response caps
+
+        const downloadBtn = document.getElementById('download-btn');
+        const progressBox = document.getElementById('progress-box');
+        const barFill = document.getElementById('bar-fill');
+        const statusText = document.getElementById('status-text');
+        const specsEl = document.getElementById('file-specs');
+
+        function formatMb(bytes) {
+          return (bytes / 1_000_000).toFixed(1) + ' MB';
+        }
+
+        function triggerSave(blob) {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = FILE_NAME;
+          a.style.display = 'none';
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => {
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+          }, 5000);
+        }
+
+        // Verify actual file size on load
+        fetch(VIDEO_URL, { method: 'HEAD' })
+          .then((res) => {
+            const len = Number(res.headers.get('content-length') || '0');
+            if (len > 0) {
+              specsEl.textContent = `1920×1080 (16:9) · 30 FPS · H.264 + AAC Stereo · 60.0s · ${formatMb(len)} (${len.toLocaleString()} bytes)`;
+              downloadBtn.textContent = `Download MP4 (${formatMb(len)})`;
+            }
+          })
+          .catch(() => {});
+
+        downloadBtn.addEventListener('click', async () => {
+          downloadBtn.disabled = true;
+          progressBox.classList.add('visible');
+          barFill.style.width = '0%';
+          statusText.textContent = 'Checking video size...';
+
+          try {
+            const head = await fetch(VIDEO_URL, { method: 'HEAD' });
+            if (!head.ok) {
+              throw new Error('Video endpoint returned HTTP ' + head.status);
+            }
+            const totalBytes = Number(head.headers.get('content-length') || '0');
+            if (!totalBytes) {
+              throw new Error('Could not determine video byte size.');
+            }
+
+            const chunks = [];
+            let received = 0;
+
+            while (received < totalBytes) {
+              const end = Math.min(totalBytes - 1, received + CHUNK_BYTES - 1);
+              const res = await fetch(VIDEO_URL, {
+                headers: { Range: `bytes=${received}-${end}` },
+              });
+              if (!res.ok && res.status !== 206) {
+                throw new Error('Chunk request failed with HTTP ' + res.status);
+              }
+              const buf = await res.arrayBuffer();
+              if (buf.byteLength === 0) {
+                throw new Error('Received empty chunk from server.');
+              }
+              chunks.push(buf);
+              received += buf.byteLength;
+
+              const pct = Math.min(100, Math.round((received / totalBytes) * 100));
+              barFill.style.width = pct + '%';
+              statusText.textContent = `Downloading: ${pct}% (${formatMb(received)} / ${formatMb(totalBytes)})`;
+            }
+
+            const blob = new Blob(chunks, { type: 'video/mp4' });
+            if (blob.size !== totalBytes) {
+              throw new Error(`Incomplete file: expected ${totalBytes} bytes, got ${blob.size}`);
+            }
+
+            statusText.textContent = `Ready! Saving ${FILE_NAME} (${formatMb(blob.size)})...`;
+            triggerSave(blob);
+            downloadBtn.disabled = false;
+          } catch (err) {
+            statusText.textContent =
+              'Error: ' + (err && err.message ? err.message : String(err)) + ' — try the Direct File Link.';
+            downloadBtn.disabled = false;
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

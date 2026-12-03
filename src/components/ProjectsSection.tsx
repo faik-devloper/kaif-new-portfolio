@@ -43,7 +43,7 @@ const FEATURED_SCREENSHOTS: Record<
   archive: {
     src: resolvePublicAsset('assets/aistudio/image_a5034b34.png'),
     webpSrcSet: `${resolvePublicAsset('assets/optimized/previous-portfolio-800w.webp')} 800w, ${resolvePublicAsset('assets/optimized/previous-portfolio-1280w.webp')} 1280w`,
-    alt: 'Kaif previous portfolio website screenshot showing dark crimson theme, navigation, and Contact section',
+    alt: 'Kaif Ali previous portfolio website screenshot showing dark crimson theme, navigation, and Contact section',
     width: 1920,
     height: 1080,
   },
@@ -249,7 +249,7 @@ function ApexVelocityMedia() {
             <source srcSet={APEX_VELOCITY_POSTER_WEBP} type="image/webp" />
             <img
               src={APEX_VELOCITY_POSTER_JPG}
-              alt="Apex Velocity 3D circuit car racing gameplay preview"
+              alt="Apex Velocity 3D circuit car racing gameplay preview by Kaif Ali"
               width={1280}
               height={720}
               loading="lazy"
