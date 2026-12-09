@@ -7,8 +7,8 @@ const ROOT_DIR = path.resolve(import.meta.dirname, '../..');
 const CANONICAL_URL = 'https://faik-devloper.github.io/kaif-new-portfolio/';
 const EXPECTED_SAME_AS = [
   'https://www.linkedin.com/in/kaifa1i/',
-  'https://github.com/kaifali68791-creator',
   'https://www.instagram.com/kaifa1i/',
+  'https://github.com/kaifali68791-creator',
 ];
 
 function extractMetaContent(html: string, attrName: 'name' | 'property', attrVal: string): string | null {
