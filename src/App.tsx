@@ -13,6 +13,7 @@ import { UtilityDock } from './components/UtilityDock';
 import { SecretTerminal } from './components/SecretTerminal';
 import { InteractionEffectsController } from './components/InteractionEffectsController';
 import { PERSONAL_PROFILE } from './data/portfolioData';
+import { resolvePublicAsset } from './utils/assetUrl';
 import { audioEngine, type AudioStateSnapshot } from './utils/audioEngine';
 
 export default function App() {
@@ -133,14 +134,30 @@ export default function App() {
       </main>
 
       <footer className="relative z-10 border-t border-white/10 bg-[#050507]/95">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-zinc-500">
-          <div>
-            <p className="font-[family-name:var(--font-display)] text-sm font-bold tracking-[0.14em] text-zinc-200">
-              {PERSONAL_PROFILE.title}
-            </p>
-            <p className="mt-1">
-              Crafted with creativity, experimentation, and code.
-            </p>
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 text-xs text-zinc-500">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-5">
+            <div>
+              <p className="font-[family-name:var(--font-display)] text-sm font-bold tracking-[0.14em] text-zinc-200">
+                {PERSONAL_PROFILE.title}
+              </p>
+              <p className="mt-1">
+                Crafted with creativity, experimentation, and code.
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <img
+                src={resolvePublicAsset('assets/aistudio/faiknexus-emblem.png')}
+                alt="FAIKNEXUS Logo"
+                width={32}
+                height={32}
+                loading="lazy"
+                decoding="async"
+                className="w-8 h-8 object-contain shrink-0"
+              />
+              <span className="text-xs font-medium text-zinc-300 tracking-wide">
+                Created by Kaif <span className="text-red-500 mx-1">|</span> A FAIKNEXUS Initiative
+              </span>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-6 text-zinc-400">

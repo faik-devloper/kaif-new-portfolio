@@ -41,11 +41,11 @@ const FEATURED_SCREENSHOTS: Record<
     height: 970,
   },
   archive: {
-    src: resolvePublicAsset('assets/aistudio/image_a5034b34.png'),
-    webpSrcSet: `${resolvePublicAsset('assets/optimized/previous-portfolio-800w.webp')} 800w, ${resolvePublicAsset('assets/optimized/previous-portfolio-1280w.webp')} 1280w`,
-    alt: 'Kaif Ali previous portfolio website screenshot showing dark crimson theme, navigation, and Contact section',
-    width: 1920,
-    height: 1080,
+    src: resolvePublicAsset('assets/aistudio/kaifhub-showcase.png'),
+    webpSrcSet: `${resolvePublicAsset('assets/aistudio/kaifhub-showcase.png')} 1280w`,
+    alt: 'KAIF — All Projects website screenshot showing Kaif Hub header, profile, and project showcase',
+    width: 1280,
+    height: 640,
   },
 };
 
@@ -527,7 +527,7 @@ export function ProjectsSection() {
                   data-sfx="project"
                   className="neon-btn group/link inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white border border-white/15 bg-zinc-950/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
                 >
-                  <span>Visit Live Project</span>
+                  <span>{proj.id === 'kaif-all-projects' ? 'EXPLORE ALL MY PROJECTS' : 'Visit Live Project'}</span>
                   <ExternalLink className="w-4 h-4 text-red-500 transition-transform duration-200 group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5" />
                 </a>
               </div>
