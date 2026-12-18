@@ -9,6 +9,7 @@ import { SkillsSection } from './components/SkillsSection';
 import { ProjectsSection } from './components/ProjectsSection';
 import { CertificatesSection } from './components/CertificatesSection';
 import { ContactSection } from './components/ContactSection';
+import { FaiknexusSection } from './components/FaiknexusSection';
 import { UtilityDock } from './components/UtilityDock';
 import { SecretTerminal } from './components/SecretTerminal';
 import { InteractionEffectsController } from './components/InteractionEffectsController';
@@ -130,6 +131,7 @@ export default function App() {
         <SkillsSection />
         <ProjectsSection />
         <CertificatesSection />
+        <FaiknexusSection />
         <ContactSection />
       </main>
 

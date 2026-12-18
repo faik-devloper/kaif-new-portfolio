@@ -231,7 +231,7 @@ export function ContactSection() {
         {/* Left: Minimal Direct Channels (No exposed personal contact details) */}
         <div className="lg:col-span-5 space-y-6">
           <div>
-            <p className="text-xs font-mono tracking-[0.2em] uppercase text-red-500">08. Connect</p>
+            <p className="text-xs font-mono tracking-[0.2em] uppercase text-red-500">09. Connect</p>
             <h2 className="mt-3 font-[family-name:var(--font-display)] text-3xl sm:text-4xl font-bold tracking-tight text-white [text-wrap:balance]">
               Start a Conversation
             </h2>
