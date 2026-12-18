@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '../..');
-const CANONICAL_URL = 'https://faik-devloper.github.io/kaif-new-portfolio/';
+const CANONICAL_URL = 'https://kaifmate.web.app/';
 const EXPECTED_SAME_AS = [
   'https://www.linkedin.com/in/kaifa1i/',
   'https://www.instagram.com/kaifa1i/',
