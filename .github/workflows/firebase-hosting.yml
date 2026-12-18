@@ -1,0 +1,68 @@
+name: Deploy to Firebase Hosting
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-hosting
+  cancel-in-progress: true
+
+jobs:
+  build_and_deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run lint
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Build production bundle for Firebase Hosting
+        env:
+          VITE_STATIC_HOST: 'true'
+          VITE_BASE_PATH: '/'
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+        run: npm run build
+
+      - name: Verify compiled Firebase Hosting artifact
+        run: |
+          test -f dist/index.html
+          test -f dist/robots.txt
+          test -f dist/sitemap.xml
+          test -f dist/google0f00111209122b86.html
+          test -f dist/assets/aistudio/kaif_ali___26502dfe.png
+          if grep -q "src/main\.tsx" dist/index.html; then
+            echo "Error: dist/index.html must reference compiled assets, not src/main.tsx"
+            exit 1
+          fi
+          if grep -qE '(src|href)="/kaif-new-portfolio/assets/' dist/index.html; then
+            echo "Error: dist/index.html must use root '/' base path for Firebase Hosting"
+            exit 1
+          fi
+          grep -qE 'src="/assets/index-[^"]+\.js"' dist/index.html
+          grep -qE 'href="/assets/index-[^"]+\.css"' dist/index.html
+
+      - name: Deploy to Firebase Hosting
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          channelId: live
+          projectId: kaifmate
