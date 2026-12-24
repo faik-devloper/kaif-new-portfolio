@@ -47,6 +47,7 @@ jobs:
           VITE_STATIC_HOST: 'true'
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
           VITE_BASE_PATH: ${{ vars.VITE_BASE_PATH }}
+          VITE_PAGES_REDIRECT_URL: 'https://kaifmate.web.app/'
         run: npm run build
 
       - name: Verify compiled Pages artifact
@@ -54,11 +55,11 @@ jobs:
           test -f dist/index.html
           test -f dist/.nojekyll
           test -f dist/404.html
-          if grep -q "src/main\.tsx" dist/index.html; then
-            echo "Error: dist/index.html must reference compiled assets, not src/main.tsx"
-            exit 1
-          fi
-          grep -q "assets/index-" dist/index.html
+          test -f dist/google0f00111209122b86.html
+          grep -q 'rel="canonical" href="https://kaifmate.web.app/"' dist/index.html
+          grep -q 'http-equiv="refresh" content="0; url=https://kaifmate.web.app/"' dist/index.html
+          grep -q 'l.replace(' dist/index.html
+          grep -q 'http-equiv="refresh" content="0; url=https://kaifmate.web.app/"' dist/404.html
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
